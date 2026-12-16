@@ -1,10 +1,10 @@
 import {
   ArrowDown, ArrowRight, ArrowUp, ArrowUpRight, CalendarDays, CalendarPlus,
-  ChevronDown, FileCheck2, FileText, Mail, MapPin, Send,
+  FileCheck2, FileText, Mail, MapPin, Send,
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { areas, cientifico, encuentro, fechaLarga, fechas, objetivos, organizador } from "./jornadas";
+import { areas, cientifico, encuentro, fechaLarga, fechas, objetivos, organizador, presentacion } from "./jornadas";
 import { Marca } from "./marca";
 import { Navegacion } from "./navegacion";
 
@@ -73,11 +73,11 @@ export default function Home() {
               <h2>Las jornadas</h2>
               <p>Del 13 al 15 de octubre de 2027, {encuentro.lugar} recibirá a investigadores, docentes, estudiantes y profesionales para compartir avances en el tratamiento de minerales.</p>
               <p>El Departamento de Ingeniería de Minas y la Facultad de Tecnología y Ciencias Aplicadas de la Universidad Nacional de Catamarca (UNCA) serán los anfitriones de esta edición.</p>
-              <details>
-                <summary>Objetivos de las jornadas <ChevronDown /></summary>
-                <ul>{objetivos.map((objetivo) => <li key={objetivo}>{objetivo}</li>)}</ul>
-              </details>
             </div>
+          </div>
+          <div className="wrap objectives">
+            <h3>Objetivos de las jornadas</h3>
+            <ul>{objetivos.map((objetivo) => <li key={objetivo}>{objetivo}</li>)}</ul>
           </div>
         </section>
         <section id="areas" className="wrap section">
@@ -92,15 +92,14 @@ export default function Home() {
             <div>
               <p className="label">Participación</p>
               <h2>Envío de resúmenes</h2>
-              <p>El período de presentación va del <strong>21 de diciembre de 2026</strong> al <strong>15 de marzo de 2027</strong>. Revisá tu resumen y envialo por correo al Comité Científico antes del cierre.</p>
+              <p>{presentacion.canal} El período de presentación va del <strong>{fechaLarga(fechas[0].inicio)}</strong> al <strong>{fechaLarga(fechas[1].inicio)}</strong>.</p>
+              <p><strong>{presentacion.estado}</strong></p>
               <Link href="/circular" className="text-link">Leer la primera circular <ArrowRight /></Link>
             </div>
-            <div className="submission-address">
-              <h3>Comité Científico</h3>
-              <a href={`mailto:${cientifico}`}>{cientifico}</a>
-              <a className="btn primary" href={`mailto:${cientifico}?subject=JATRAMI%202027%20-%20Resumen`}>
-                <Mail size={19} /> Redactar correo
-              </a>
+            <div>
+              <h3>Cómo preparar tu envío</h3>
+              <p>{presentacion.requisitos}</p>
+              <a className="text-link" href="#areas">Ver las áreas temáticas <ArrowUp /></a>
             </div>
           </div>
         </section>
@@ -109,7 +108,14 @@ export default function Home() {
         <div className="wrap">
           <div className="contact">
             <div>
-              <p className="label">Contacto</p>
+              <p className="label">Consultas académicas</p>
+              <h2>Comité Científico</h2>
+            </div>
+            <a className="text-link" href={`mailto:${cientifico}`}>{cientifico} <ArrowUpRight /></a>
+          </div>
+          <div className="contact">
+            <div>
+              <p className="label">Consultas generales</p>
               <h2>Comité Organizador</h2>
             </div>
             <a className="text-link" href={`mailto:${organizador}`}>{organizador} <ArrowUpRight /></a>

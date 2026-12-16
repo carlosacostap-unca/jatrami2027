@@ -1,6 +1,12 @@
 export const cientifico = "comiteacademico-jatrami@tecno.unca.edu.ar";
 export const organizador = "comiteorganizador-jatrami@tecno.unca.edu.ar";
 
+export const presentacion = {
+  canal: "Los resúmenes se presentarán exclusivamente a través de la aplicación de JATRAMI 2027.",
+  requisitos: "Para presentar tu trabajo, tendrás que registrarte, completar el título, indicar los autores en orden de firma, elegir el área temática y adjuntar un archivo PDF o DOCX.",
+  estado: "La carga de resúmenes aún no está habilitada.",
+};
+
 export const areas = [
   "Hidrometalurgia y pirometalurgia",
   "Modelado de procesos metalúrgicos",

@@ -1,6 +1,6 @@
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
-import { areas, cientifico, encuentro, fechaLarga, fechas, objetivos, organizador } from "../jornadas";
+import { areas, cientifico, encuentro, fechaLarga, fechas, objetivos, organizador, presentacion } from "../jornadas";
 import { Imprimir } from "./imprimir";
 
 export const metadata = { title: "Primera circular | JATRAMI 2027" };
@@ -32,8 +32,11 @@ export default function Circular() {
           ))}
         </ul>
         <h2>Recepción de resúmenes</h2>
-        <p>El Comité Científico deberá recibir los resúmenes revisados antes del 15 de marzo de 2027 para su evaluación. Enviá tu resumen a <a href={`mailto:${cientifico}`}>{cientifico}</a>.</p>
-        <p>Para consultas, escribí al Comité Organizador a <a href={`mailto:${organizador}`}>{organizador}</a>.</p>
+        <p>{presentacion.canal} {presentacion.requisitos}</p>
+        <p><strong>{presentacion.estado}</strong> <Link href="/#resumenes">Consultar el estado de la convocatoria</Link></p>
+        <h2>Consultas</h2>
+        <p>Comité Científico · <a href={`mailto:${cientifico}`}>{cientifico}</a><br />
+          Comité Organizador · <a href={`mailto:${organizador}`}>{organizador}</a></p>
         <p><strong>Comité Organizador de las XVIII JATRAMI</strong></p>
       </article>
     </main>

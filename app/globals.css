@@ -17,7 +17,7 @@ body {
   color: var(--ink);
   -webkit-font-smoothing: antialiased;
 }
-button, summary { cursor: pointer; }
+button { cursor: pointer; }
 :focus-visible { outline: 3px solid #2688db; outline-offset: 5px; }
 a, button { transition: color .18s, border-color .18s, background-color .18s; }
 a[href^="mailto:"] { overflow-wrap: anywhere; }
@@ -72,7 +72,7 @@ h2 {
 .primary:hover { background: #ffab75; }
 .secondary { border: 1px solid #ffffffb8; color: white; background: #06192f26; }
 .secondary:hover { background: #ffffff21; border-color: white; }
-.text-link svg, .actions svg, summary svg { width: 20px; height: 20px; }
+.text-link svg, .actions svg { width: 20px; height: 20px; }
 .text-link:hover { color: var(--rust); }
 
 /* Portada */
@@ -212,13 +212,19 @@ h2 {
 .ore { position: relative; min-height: 425px; border-radius: 14px; overflow: hidden; }
 .ore img { object-fit: cover; }
 .split p:not(.label) { margin-top: 20px; color: var(--text); font-size: 17px; line-height: 1.7; }
-details { margin-top: 28px; border-block: 1px solid var(--line); }
-summary { display: flex; justify-content: space-between; align-items: center; padding-block: 18px; font-weight: 650; }
-summary::-webkit-details-marker { display: none; }
-details[open] svg { transform: rotate(180deg); }
-details ul, .circular ul, .circular ol { list-style: disc; padding-left: 20px; }
-details ul { padding-bottom: 24px; color: var(--text); }
-details li + li, .circular li + li { margin-top: 10px; }
+.objectives {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 5%;
+  border-top: 1px solid var(--line);
+  margin-top: 48px;
+  padding-top: 40px;
+}
+.objectives ul, .circular ul, .circular ol { list-style: disc; padding-left: 20px; }
+.objectives ul { color: var(--text); line-height: 1.65; }
+.objectives li::marker { color: var(--rust); }
+.objectives li + li { margin-top: 16px; }
+.circular li + li { margin-top: 10px; }
 .topics {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -250,10 +256,9 @@ details li + li, .circular li + li { margin-top: 10px; }
 .submissions p:not(.label) { color: #d9e3f0; }
 .submissions .text-link { color: var(--accent); margin-top: 25px; }
 .submissions .text-link:hover { color: white; }
-.submission-address { display: flex; flex-direction: column; align-items: start; gap: 10px; }
-.submission-address h3 { font-size: 23px; font-weight: 650; letter-spacing: -.025em; }
-.submission-address .btn { margin-top: 18px; }
-.contact { padding-block: 72px; }
+.objectives h3, .submissions h3 { font-size: 23px; font-weight: 650; letter-spacing: -.025em; }
+.contact { padding-block: 44px; }
+.contact + .contact { border-top: 1px solid var(--line); }
 .contact h2 { font-size: clamp(28px, 2.4vw, 40px); }
 .contact a { font-size: clamp(16px, 1.36vw, 21px); }
 .bottom { border-top: 1px solid var(--line); padding-block: 34px; font-size: 15px; }
@@ -300,7 +305,7 @@ details li + li, .circular li + li { margin-top: 10px; }
   .header nav .btn { margin-top: 12px; }
   .header nav a:first-child::after { display: none; }
   .topics { grid-template-columns: 1fr 1fr; }
-  .submission-address, .contact a { min-width: 0; }
+  .contact a { min-width: 0; }
   .contact { flex-direction: column; align-items: flex-start; }
   .bottom { flex-wrap: wrap; font-size: 14px; }
   .bottom p { width: 100%; order: 1; }
@@ -308,6 +313,7 @@ details li + li, .circular li + li { margin-top: 10px; }
 
 @media (max-width: 800px) {
   .split { grid-template-columns: 1fr; gap: 38px; }
+  .objectives { grid-template-columns: 1fr; gap: 18px; margin-top: 32px; padding-top: 28px; }
   .ore { order: 1; min-height: 0; aspect-ratio: 1.75; }
   .timeline { margin-top: 32px; }
   .timeline p { max-width: 26ch; }
@@ -361,7 +367,7 @@ details li + li, .circular li + li { margin-top: 10px; }
   .topics li { padding: 18px 0; font-size: 17px; }
   .split p:not(.label) { font-size: 16px; }
   .contact { padding-block: 48px; }
-  .contact a, .submission-address a:not(.btn) {
+  .contact a {
     max-width: 100%;
     font-size: clamp(14px, 3.55vw, 16px);
     letter-spacing: -.018em;
@@ -387,6 +393,7 @@ details li + li, .circular li + li { margin-top: 10px; }
   @page { size: A4; margin: 20mm; }
   .circular { padding: 0; }
   .circular nav { display: none; }
+  .circular a[href="/#resumenes"] { display: none; }
   .circular h1 { font-size: 29pt; }
   .circular h2 { font-size: 15pt; margin: 18pt 0 8pt; break-after: avoid; }
   .circular :is(p:not(.label), ul, ol) { font-size: 11pt; line-height: 1.42; margin-top: 8pt; }
