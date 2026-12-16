@@ -24,4 +24,4 @@ JATRAMI 2027 recibirá los resúmenes exclusivamente a través de su aplicación
 
 Cambian la portada, la navegación y la circular de Next.js. Se suman páginas privadas, endpoints de servidor y el SDK de PocketBase. La instancia de JATRAMI en el VPS necesitará colecciones de cuentas y resúmenes, almacenamiento persistente de archivos protegidos, reglas de acceso y copias de seguridad. El sitio público seguirá disponible si falla la conexión al portal.
 
-Antes de habilitar los envíos, el Comité deberá precisar la hora de cierre. El límite inicial propuesto de 10 MiB por documento queda sujeto a revisión.
+Se confirmó un máximo de 10 MiB por documento. La convocatoria incluye todo el 15 de marzo de 2027 y cierra el 16 a las 00:00 de Catamarca.

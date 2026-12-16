@@ -95,7 +95,7 @@ h2 {
 }
 .brand svg, .brand b, .hero h1 span, .hero .label, .facts svg, .submissions .label { color: var(--accent); }
 .brand b { font-weight: 650; }
-.header nav { display: flex; align-items: center; gap: clamp(22px, 2.6vw, 46px); }
+.header nav { display: flex; align-items: center; gap: clamp(16px, 1.7vw, 32px); white-space: nowrap; }
 .header nav a { font-size: 15px; font-weight: 520; }
 .header nav a:not(.btn) { position: relative; }
 .header nav a:not(.btn):hover { color: var(--accent); }
@@ -106,7 +106,7 @@ h2 {
   height: 2px;
   background: var(--accent);
 }
-.header nav .btn { margin-left: 1.2vw; min-height: 44px; padding: 10px 18px; }
+.header nav .btn { min-height: 44px; padding: 10px 16px; }
 .menu { display: none; }
 .hero {
   position: relative;
@@ -284,7 +284,7 @@ h2 {
   .topics { column-gap: 28px; }
 }
 
-@media (max-width: 990px) {
+@media (max-width: 1190px) {
   :root { --header: 74px; }
   .menu { display: grid; width: 44px; height: 44px; place-items: center; margin-right: -10px; }
   .header nav { display: none; }
@@ -393,7 +393,7 @@ h2 {
   @page { size: A4; margin: 20mm; }
   .circular { padding: 0; }
   .circular nav { display: none; }
-  .circular a[href="/#resumenes"] { display: none; }
+  .circular .portal-link { display: none; }
   .circular h1 { font-size: 29pt; }
   .circular h2 { font-size: 15pt; margin: 18pt 0 8pt; break-after: avoid; }
   .circular :is(p:not(.label), ul, ol) { font-size: 11pt; line-height: 1.42; margin-top: 8pt; }

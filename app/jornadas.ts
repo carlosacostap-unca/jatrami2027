@@ -4,7 +4,6 @@ export const organizador = "comiteorganizador-jatrami@tecno.unca.edu.ar";
 export const presentacion = {
   canal: "Los resúmenes se presentarán exclusivamente a través de la aplicación de JATRAMI 2027.",
   requisitos: "Para presentar tu trabajo, tendrás que registrarte, completar el título, indicar los autores en orden de firma, elegir el área temática y adjuntar un archivo PDF o DOCX.",
-  estado: "La carga de resúmenes aún no está habilitada.",
 };
 
 export const areas = [
@@ -27,9 +26,9 @@ export const objetivos = [
   "Promover la presentación de trabajos de estudiantes de Ingeniería de Minas e Ingeniería en Metalurgia Extractiva.",
 ];
 
-export const fechas = [
-  { inicio: "2026-12-21", titulo: "Apertura de recepción de resúmenes" },
-  { inicio: "2027-03-15", titulo: "Cierre de recepción de resúmenes" },
+export const fechasDe = ({ primero, ultimo }: { primero: string; ultimo: string }) => [
+  { inicio: primero, titulo: "Apertura de recepción de resúmenes" },
+  { inicio: ultimo, titulo: "Cierre de recepción de resúmenes" },
   { inicio: "2027-04-30", titulo: "Notificación de aceptación de resúmenes" },
   { inicio: "2027-05-21", titulo: "Entrega de trabajos completos" },
 ];

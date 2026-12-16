@@ -1,4 +1,6 @@
-import { encuentro, fechas } from "../jornadas";
+import { connection } from "next/server";
+import { convocatoria } from "../convocatoria";
+import { encuentro, fechasDe } from "../jornadas";
 
 function diaSiguiente(iso: string) {
   const fecha = new Date(iso);
@@ -6,9 +8,10 @@ function diaSiguiente(iso: string) {
   return fecha.toISOString().slice(0, 10);
 }
 
-export function GET() {
+export async function GET() {
+  await connection();
   const eventos: { inicio: string; titulo: string; fin?: string; lugar?: string }[] = [
-    ...fechas,
+    ...fechasDe(convocatoria()),
     encuentro,
   ];
   const calendario = [

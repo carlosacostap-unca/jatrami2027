@@ -53,6 +53,7 @@ export function Navegacion() {
           <Link className="btn secondary" href="/circular">
             <FileText size={18} /> Primera circular
           </Link>
+          <Link className="btn primary" href="/portal">Investigadores</Link>
         </nav>
       </div>
     </header>

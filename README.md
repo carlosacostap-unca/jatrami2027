@@ -1,4 +1,6 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# JATRAMI 2027
+
+Sitio de las XVIII Jornadas Argentinas de Tratamiento de Minerales. Consultá la [guía del portal de investigadores](PORTAL.md) para configurar PocketBase, probar el sistema y habilitar la recepción.
 
 ## Getting Started
 

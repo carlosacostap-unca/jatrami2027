@@ -45,7 +45,7 @@ Se conserva la autoría como lista en la entrega para que los cambios de perfil 
 
 ### 4. Carga y comprobante
 
-Enviar metadatos y documento en una petición multipart. Validar tamaño durante la recepción, extensión, tipo y estructura real con un lector adecuado. Para DOCX verificar el paquete Office y su documento Word con límites de descompresión. Evitar confiar únicamente en el tipo declarado por el navegador. Proponer 10 MiB por archivo y ajustar los límites del proxy y PocketBase contemplando el tamaño del formulario.
+Enviar metadatos y documento en una petición multipart. Validar tamaño durante la recepción, extensión, tipo y estructura real con un lector adecuado. Para DOCX verificar el paquete Office y su documento Word con límites de descompresión. Evitar confiar únicamente en el tipo declarado por el navegador. El máximo confirmado es 10 MiB por archivo con un límite total de 11 MiB para el formulario.
 
 Crear una sola entrega con el archivo. Mostrar el comprobante únicamente tras la persistencia. Ante pérdida de respuesta consultar la clave de envío del titular antes de reintentar, incluso si acaba de cerrar la convocatoria. Devolver el comprobante previo si coincide la entrega. Ante datos diferentes con la misma clave, indicar conflicto y permitir iniciar otra entrega. El índice resuelve intentos simultáneos. Cada entrega nueva recibe una clave independiente.
 
@@ -55,7 +55,7 @@ Descargar desde una ruta autenticada de Next.js que valide la propiedad y obteng
 
 La aplicación es el único punto de recepción. Mantener la carga deshabilitada hasta confirmar la apertura y el cierre. La portada y la circular deben distinguir la recepción pendiente, abierta, suspendida o cerrada. Al abrirse, ofrecer el acceso al formulario. Los correos de los comités se muestran solo para consultas.
 
-Aplicar el intervalo desde la apertura inclusive hasta el instante de cierre exclusivo en el servidor, usando la zona `America/Argentina/Catamarca`. Alinear portada, circular y calendario. Si el Comité incluye todo el 15 de marzo, el cierre exclusivo será el 16 a las 00:00 locales. Si exige recepción anterior al 15, será el 15 a las 00:00. Evitar seleccionar una interpretación por defecto.
+Aplicar el intervalo desde la apertura inclusive hasta el instante de cierre exclusivo en el servidor, usando la zona `America/Argentina/Catamarca`. Alinear portada, circular y calendario. Se confirmó la inclusión del 15 de marzo completo y el cierre exclusivo el 16/03/2027 a las 00:00 locales.
 
 La página pública mantiene textos y enlaces de consulta sin depender de PocketBase. Una vez activado el portal, al cerrar la convocatoria se bloquean solo las altas de resúmenes. Se mantiene la consulta de entregas propias.
 
@@ -70,5 +70,5 @@ La página pública mantiene textos y enlaces de consulta sin depender de Pocket
 
 1. Confirmar la versión y conectividad de la instancia de JATRAMI. Preparar migraciones versionadas y probarlas con datos sintéticos en una instancia aislada.
 2. Respaldar los datos existentes. Aplicar las migraciones y desplegar Next.js con la carga deshabilitada. Probar registro, envío, aislamiento y descarga en el entorno de prueba.
-3. Confirmar el cierre y el tamaño permitido con el Comité. Publicar la configuración y verificar la información visible en las tres superficies públicas.
+3. Verificar que la configuración se corresponda con el cierre y tamaño confirmados. Publicar y revisar la información visible en las tres superficies públicas.
 4. Ante un incidente, suspender las nuevas entregas, conservar los comprobantes y archivos e indicar que se reintente en la aplicación cuando se restablezca el servicio. Revertir solo a una versión que mantenga la recepción exclusiva por la aplicación y preservar las colecciones con entregas reales.

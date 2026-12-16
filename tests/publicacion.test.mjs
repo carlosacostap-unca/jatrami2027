@@ -1,0 +1,77 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createServer, request } from "node:http";
+import { once } from "node:events";
+import { chromium } from "playwright-core";
+import { instancia, puertoLibre } from "./instancia.mjs";
+import { sitio } from "./sitio.mjs";
+import { formulario, archivos } from "./documentos.mjs";
+
+test("Estado de la convocatoria en portada, circular y calendario", async t => {
+  const pb = await instancia(t);
+  const navegador = await chromium.launch({channel:"chrome"});
+  t.after(() => navegador.close());
+  const pagina = await navegador.newPage();
+  pagina.setDefaultTimeout(6000);
+  for (const [env,mensaje] of [
+    [{RECEPCION:"pendiente"},"La carga de resúmenes aún no está habilitada."],
+    [{},"La recepción de resúmenes está abierta."],
+    [{RECEPCION:"suspendida"},"La recepción está suspendida temporalmente."],
+    [{RECEPCION_DESDE:"2020-01-01T00:00:00-03:00",RECEPCION_HASTA:"2021-01-01T00:00:00-03:00"},"La recepción de resúmenes está cerrada."],
+  ]) {
+    const {url,detener} = await sitio(t,pb,env);
+    const ics = await (await fetch(url+"/jatrami-2027.ics")).text();
+    for (const ruta of ["/","/circular"]) {
+      await pagina.goto(url+ruta);
+      await pagina.getByText(mensaje,{exact:false}).first().waitFor();
+      const enlaces = pagina.locator('a[href^="mailto:"]');
+      assert.equal(await enlaces.count(),2);
+      assert.equal(await pagina.locator('#resumenes a[href^="mailto:"]').count(),0);
+      assert.equal(await pagina.locator('a[href*="?subject="]').count(),0);
+      assert.equal(await pagina.locator('.portal-link a[href="/portal"]').count(),1);
+      if (ruta === "/") {
+        const dias = await pagina.locator("time").evaluateAll(lista => lista.map(t => t.dateTime));
+        assert.equal(dias.length,4);
+        for (const d of dias) assert.ok(ics.includes("DTSTART;VALUE=DATE:"+d.replaceAll("-","")));
+      }
+    }
+    await detener();
+  }
+});
+
+test("El proxy expone solo Next.js y limita el formulario a 11 MiB", async t => {
+  const pb = await instancia(t);
+  const port = await puertoLibre();
+  const origen = "http://127.0.0.1:" + port;
+  const {url} = await sitio(t,pb,{APP_ORIGIN:origen});
+  const proxy = createServer((req,res) => {
+    if (Number(req.headers["content-length"]) > 11 * 1024 ** 2) {
+      req.resume();
+      req.on("end", () => res.writeHead(413).end());
+      return;
+    }
+    const salida = request(url+req.url,{method:req.method,headers:req.headers}, r => {
+      res.writeHead(r.statusCode,r.headers);
+      r.pipe(res);
+    });
+    req.pipe(salida);
+  }).listen(port,"127.0.0.1");
+  t.after(() => proxy.close());
+  await once(proxy,"listening");
+  for (const ruta of ["/api/collections/resumenes/records","/api/collections/investigadores/records","/_/"])
+    assert.equal((await fetch(origen+ruta)).status,404);
+  const post = (ruta,body,cookie="") => fetch(origen+ruta,{
+    method:"POST",headers:{origin:origen,cookie},body,
+  });
+  const email = crypto.randomUUID()+"@example.org", password = crypto.randomUUID();
+  assert.equal((await post("/api/registro",JSON.stringify({email,password,nombre:"Ana",passwordConfirm:password}))).status,201);
+  const ingreso = await post("/api/sesion",JSON.stringify({email,password}));
+  const cookie = ingreso.headers.get("set-cookie").split(";")[0];
+  const [pdf] = await archivos();
+  const contenido = Buffer.from(await pdf.arrayBuffer());
+  const corte = contenido.indexOf("startxref");
+  const maximo = new File([contenido.subarray(0,corte),Buffer.alloc(10485760-pdf.size,32),contenido.subarray(corte)],"limite.pdf",{type:"application/pdf"});
+  const ruta = "/api/resumenes";
+  assert.equal((await post(ruta,formulario(maximo),cookie)).status,201);
+  assert.equal((await post(ruta,Buffer.alloc(11*1024**2+1),cookie)).status,413);
+});

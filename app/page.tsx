@@ -4,13 +4,19 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { areas, cientifico, encuentro, fechaLarga, fechas, objetivos, organizador, presentacion } from "./jornadas";
+import { areas, cientifico, encuentro, fechaLarga, fechasDe, objetivos, organizador, presentacion } from "./jornadas";
+import { Suspense } from "react";
+import { connection } from "next/server";
+import { convocatoria } from "./convocatoria";
+import { Estado } from "./estado";
 import { Marca } from "./marca";
 import { Navegacion } from "./navegacion";
 
 const iconos = [Send, FileText, Mail, FileCheck2];
 
-function Cronograma() {
+async function Cronograma() {
+  await connection();
+  const fechas = fechasDe(convocatoria());
   return (
     <section className="schedule wrap" id="fechas">
       <div className="section-top">
@@ -62,7 +68,7 @@ export default function Home() {
             </div>
           </div>
         </section>
-        <Cronograma />
+        <Suspense fallback={null}><Cronograma /></Suspense>
         <section id="jornadas" className="about section">
           <div className="wrap split">
             <div className="ore">
@@ -92,8 +98,8 @@ export default function Home() {
             <div>
               <p className="label">Participación</p>
               <h2>Envío de resúmenes</h2>
-              <p>{presentacion.canal} El período de presentación va del <strong>{fechaLarga(fechas[0].inicio)}</strong> al <strong>{fechaLarga(fechas[1].inicio)}</strong>.</p>
-              <p><strong>{presentacion.estado}</strong></p>
+              <p>{presentacion.canal}</p>
+              <Suspense fallback={null}><Estado /></Suspense>
               <Link href="/circular" className="text-link">Leer la primera circular <ArrowRight /></Link>
             </div>
             <div>

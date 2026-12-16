@@ -1,9 +1,20 @@
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
-import { areas, cientifico, encuentro, fechaLarga, fechas, objetivos, organizador, presentacion } from "../jornadas";
+import { areas, cientifico, encuentro, fechaLarga, fechasDe, objetivos, organizador, presentacion } from "../jornadas";
+import { Suspense } from "react";
+import { connection } from "next/server";
+import { convocatoria } from "../convocatoria";
+import { Estado } from "../estado";
 import { Imprimir } from "./imprimir";
 
 export const metadata = { title: "Primera circular | JATRAMI 2027" };
+
+async function Fechas() {
+  await connection();
+  return <ul>{fechasDe(convocatoria()).map(({inicio, titulo}) => (
+    <li key={inicio}><strong>{fechaLarga(inicio)}</strong> — {titulo}</li>
+  ))}</ul>;
+}
 
 export default function Circular() {
   return (
@@ -26,14 +37,10 @@ export default function Circular() {
         <h2>Áreas temáticas</h2>
         <ol>{areas.map((area) => <li key={area}>{area}</li>)}</ol>
         <h2>Fechas importantes</h2>
-        <ul>
-          {fechas.map(({inicio, titulo}) => (
-            <li key={inicio}><strong>{fechaLarga(inicio)}</strong> — {titulo}</li>
-          ))}
-        </ul>
+        <Suspense fallback={null}><Fechas /></Suspense>
         <h2>Recepción de resúmenes</h2>
         <p>{presentacion.canal} {presentacion.requisitos}</p>
-        <p><strong>{presentacion.estado}</strong> <Link href="/#resumenes">Consultar el estado de la convocatoria</Link></p>
+        <Suspense fallback={null}><Estado circular /></Suspense>
         <h2>Consultas</h2>
         <p>Comité Científico · <a href={`mailto:${cientifico}`}>{cientifico}</a><br />
           Comité Organizador · <a href={`mailto:${organizador}`}>{organizador}</a></p>
