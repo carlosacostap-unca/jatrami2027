@@ -1,69 +1,126 @@
+import {
+  ArrowDown, ArrowRight, ArrowUp, ArrowUpRight, CalendarDays, CalendarPlus,
+  ChevronDown, FileCheck2, FileText, Mail, MapPin, Send,
+} from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
+import { areas, cientifico, encuentro, fechaLarga, fechas, objetivos, organizador } from "./jornadas";
+import { Marca } from "./marca";
+import { Navegacion } from "./navegacion";
+
+const iconos = [Send, FileText, Mail, FileCheck2];
+
+function Cronograma() {
+  return (
+    <section className="schedule wrap" id="fechas">
+      <div className="section-top">
+        <div>
+          <p className="label">Cronograma</p>
+          <h2>Fechas importantes</h2>
+        </div>
+        <a href="/jatrami-2027.ics" className="calendar-link" download>
+          <CalendarPlus size={19} /> Agregar al calendario
+        </a>
+      </div>
+      <ol className="timeline">
+        {fechas.map(({ inicio, titulo }, i) => {
+          const Icono = iconos[i];
+          return (
+            <li key={inicio}>
+              <span className="marker"><Icono size={23} /></span>
+              <time dateTime={inicio}>{fechaLarga(inicio)}</time>
+              <p>{titulo}</p>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
+}
 
 export default function Home() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
+    <>
+      <a href="#contenido" className="skip">Saltar al contenido</a>
+      <div id="inicio">
+        <Navegacion />
+      </div>
+      <main id="contenido">
+        <section className="hero" aria-labelledby="titulo">
+          <Image src="/cordillera.webp" alt="" fill preload unoptimized className="landscape" />
+          <div className="wrap intro">
+            <p className="label">XVIII Edición</p>
+            <h1 id="titulo">JATRAMI <span>2027</span></h1>
+            <p className="subtitle">Jornadas Argentinas de<br /> Tratamiento de Minerales</p>
+            <div className="facts">
+              <span><CalendarDays />13, 14 y 15 de octubre de 2027</span>
+              <span><MapPin />Catamarca, Argentina</span>
+            </div>
+            <div className="actions">
+              <a className="btn primary" href="#resumenes">Envío de resúmenes <ArrowRight /></a>
+              <a className="btn secondary" href="#jornadas">Conocé las jornadas <ArrowDown /></a>
+            </div>
+          </div>
+        </section>
+        <Cronograma />
+        <section id="jornadas" className="about section">
+          <div className="wrap split">
+            <div className="ore">
+              <Image src="/cobre.webp" alt="Ilustración de cristales de cobre sobre una matriz de roca" fill sizes="(max-width: 800px) 90vw, 45vw" />
+            </div>
+            <div>
+              <p className="label">XVIII JATRAMI</p>
+              <h2>Las jornadas</h2>
+              <p>Del 13 al 15 de octubre de 2027, {encuentro.lugar} recibirá a investigadores, docentes, estudiantes y profesionales para compartir avances en el tratamiento de minerales.</p>
+              <p>El Departamento de Ingeniería de Minas y la Facultad de Tecnología y Ciencias Aplicadas de la Universidad Nacional de Catamarca (UNCA) serán los anfitriones de esta edición.</p>
+              <details>
+                <summary>Objetivos de las jornadas <ChevronDown /></summary>
+                <ul>{objetivos.map((objetivo) => <li key={objetivo}>{objetivo}</li>)}</ul>
+              </details>
+            </div>
+          </div>
+        </section>
+        <section id="areas" className="wrap section">
+          <p className="label">Convocatoria</p>
+          <h2>Áreas temáticas</h2>
+          <ol className="topics">
+            {areas.map((area) => <li key={area}>{area}</li>)}
+          </ol>
+        </section>
+        <section id="resumenes" className="submissions section">
+          <div className="wrap split">
+            <div>
+              <p className="label">Participación</p>
+              <h2>Envío de resúmenes</h2>
+              <p>El período de presentación va del <strong>21 de diciembre de 2026</strong> al <strong>15 de marzo de 2027</strong>. Revisá tu resumen y envialo por correo al Comité Científico antes del cierre.</p>
+              <Link href="/circular" className="text-link">Leer la primera circular <ArrowRight /></Link>
+            </div>
+            <div className="submission-address">
+              <h3>Comité Científico</h3>
+              <a href={`mailto:${cientifico}`}>{cientifico}</a>
+              <a className="btn primary" href={`mailto:${cientifico}?subject=JATRAMI%202027%20-%20Resumen`}>
+                <Mail size={19} /> Redactar correo
+              </a>
+            </div>
+          </div>
+        </section>
       </main>
-    </div>
+      <footer id="contacto">
+        <div className="wrap">
+          <div className="contact">
+            <div>
+              <p className="label">Contacto</p>
+              <h2>Comité Organizador</h2>
+            </div>
+            <a className="text-link" href={`mailto:${organizador}`}>{organizador} <ArrowUpRight /></a>
+          </div>
+          <div className="bottom">
+            <Marca />
+            <p>Universidad Nacional de Catamarca</p>
+            <a href="#inicio">Volver arriba <ArrowUp size={17} /></a>
+          </div>
+        </div>
+      </footer>
+    </>
   );
 }
