@@ -119,8 +119,14 @@ h2 {
   min-height: clamp(640px, 49vw, 820px);
   overflow: hidden;
 }
-.landscape { position: absolute; inset: 42px 0 0 15%; z-index: -3; }
-.landscape img { object-fit: cover; object-position: 40% top; }
+.landscape {
+  position: absolute;
+  inset: var(--header) 0 0 auto;
+  aspect-ratio: 1600 / 1066;
+  z-index: -3;
+  mask-image: linear-gradient(90deg, transparent, #000 52%);
+}
+.landscape img { object-fit: contain; }
 .photo-credit {
   position: absolute;
   right: 20px;
@@ -133,8 +139,8 @@ h2 {
   inset: 0;
   z-index: -2;
   background:
-    linear-gradient(180deg, #06182f 42px, #06182f99 var(--header), transparent 29%, transparent 68%, #061425df),
-    linear-gradient(90deg, #081d35 15%, #061a32de 32%, #071a32a6 max(53%, 540px), transparent max(78%, 760px));
+    linear-gradient(180deg, #06182f66 var(--header), transparent 30%, transparent 85%, #061425 100%),
+    linear-gradient(90deg, #081d35 26%, #081d3599 max(53%, 550px), transparent max(66%, 695px));
 }
 .hero::after {
   inset: auto 0 0 auto;
@@ -295,6 +301,7 @@ h2 {
 
 @media (max-width: 1190px) {
   :root { --header: 74px; }
+  .hero { min-height: max(540px, 54vw); padding-block: calc(var(--header) + 44px) 56px; }
   .menu { display: grid; width: 44px; height: 44px; place-items: center; margin-right: -10px; }
   .header nav { display: none; }
   .header nav.open {
@@ -332,19 +339,22 @@ h2 {
   .submissions { background-size: 75% auto; }
 }
 
+@media (max-width: 960px) {
+  .hero { min-height: 0; padding-block: calc(var(--header) + 60vw) 58px; }
+  .landscape {
+    inset: var(--header) 0 auto;
+    mask-image: linear-gradient(180deg, #000 70%, transparent);
+  }
+  .hero::before { display: none; }
+  .hero::after { width: 100%; }
+  .photo-credit { right: 6%; font-size: 11px; color: #ced9e5; }
+}
+
 @media (max-width: 680px) {
   :root { --header: 68px; }
   .wrap { width: 88%; }
   .brand, .bottom .brand { font-size: 19px; gap: 8px; }
   .brand svg { width: 45px; height: 34px; }
-  .hero { min-height: 0; padding-block: clamp(190px, 45vw, 236px) 58px; }
-  .landscape { inset: 0 0 auto; height: 410px; }
-  .landscape img { object-position: 36% top; }
-  .photo-credit { right: 6%; font-size: 11px; color: #ced9e5; }
-  .hero::before {
-    background: linear-gradient(180deg, #03162bd9, #07192d14 100px, #06172fc9 205px, #081d35 410px);
-  }
-  .hero::after { width: 100%; opacity: .25; }
   .hero .label { font-size: 12px; margin-bottom: 13px; }
   .hero h1 { font-size: 11.85vw; }
   .subtitle { font-size: clamp(17px, 5.65vw, 31px); margin-top: 15px; line-height: 1.23; }

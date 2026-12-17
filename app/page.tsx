@@ -54,7 +54,7 @@ export default function Home() {
       <main id="contenido">
         <section className="hero" aria-labelledby="titulo">
           <div className="landscape">
-            <Image src="/ruta-60-catamarca.jpg" alt="" fill preload sizes="(max-width: 680px) 680px, 100vw" />
+            <Image src="/ruta-60-catamarca.jpg" alt="" fill preload sizes="(max-width: 960px) 100vw, (max-width: 1300px) 850px, 65vw" />
           </div>
           <div className="wrap intro">
             <p className="label">XVIII Edición</p>
