@@ -119,21 +119,29 @@ h2 {
   min-height: clamp(640px, 49vw, 820px);
   overflow: hidden;
 }
-.landscape { object-fit: cover; object-position: 65% top; z-index: -3; }
+.landscape { position: absolute; inset: 42px 0 0 15%; z-index: -3; }
+.landscape img { object-fit: cover; object-position: 40% top; }
+.photo-credit {
+  position: absolute;
+  right: 20px;
+  bottom: 14px;
+  font-size: 12px;
+  text-shadow: 0 1px 4px #061425;
+}
 .hero::before, .hero::after { content: ""; position: absolute; pointer-events: none; }
 .hero::before {
   inset: 0;
   z-index: -2;
   background:
-    linear-gradient(180deg, #06182fcc 0%, #06182900 26%, transparent 65%, #06142575),
-    linear-gradient(90deg, #05172de8, #061a32ba 30%, #071a3269 56%, transparent 77%);
+    linear-gradient(180deg, #06182f 42px, #06182f99 var(--header), transparent 29%, transparent 68%, #061425df),
+    linear-gradient(90deg, #081d35 15%, #061a32de 32%, #071a32a6 max(53%, 540px), transparent max(78%, 760px));
 }
 .hero::after {
   inset: auto 0 0 auto;
   width: min(50%, 840px);
   aspect-ratio: 2;
   background: url(/relieve.svg) right bottom / contain no-repeat;
-  opacity: .43;
+  opacity: .25;
   z-index: -1;
 }
 .hero .label { font-size: 15px; letter-spacing: .2em; margin-bottom: 19px; }
@@ -330,10 +338,11 @@ h2 {
   .brand, .bottom .brand { font-size: 19px; gap: 8px; }
   .brand svg { width: 45px; height: 34px; }
   .hero { min-height: 0; padding-block: clamp(190px, 45vw, 236px) 58px; }
-  .landscape { object-position: 85% top; }
+  .landscape { inset: 0 0 auto; height: 410px; }
+  .landscape img { object-position: 36% top; }
+  .photo-credit { right: 6%; font-size: 11px; color: #ced9e5; }
   .hero::before {
-    background: linear-gradient(180deg, #03162bc9, #07192d19 18%, #06172fc2 34%, #06172fe8 82%),
-                linear-gradient(90deg, #031a3266, transparent);
+    background: linear-gradient(180deg, #03162bd9, #07192d14 100px, #06172fc9 205px, #081d35 410px);
   }
   .hero::after { width: 100%; opacity: .25; }
   .hero .label { font-size: 12px; margin-bottom: 13px; }

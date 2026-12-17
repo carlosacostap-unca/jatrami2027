@@ -53,7 +53,9 @@ export default function Home() {
       </div>
       <main id="contenido">
         <section className="hero" aria-labelledby="titulo">
-          <Image src="/cordillera.webp" alt="" fill preload unoptimized className="landscape" />
+          <div className="landscape">
+            <Image src="/ruta-60-catamarca.jpg" alt="" fill preload sizes="(max-width: 680px) 680px, 100vw" />
+          </div>
           <div className="wrap intro">
             <p className="label">XVIII Edición</p>
             <h1 id="titulo">JATRAMI <span>2027</span></h1>
@@ -67,6 +69,7 @@ export default function Home() {
               <a className="btn secondary" href="#jornadas">Conocé las jornadas <ArrowDown /></a>
             </div>
           </div>
+          <small className="photo-credit">Ruta 60, Catamarca · Foto de Stefan Sauzuk</small>
         </section>
         <Suspense fallback={null}><Cronograma /></Suspense>
         <section id="jornadas" className="about section">
