@@ -25,7 +25,7 @@ export function opcionesAlta() {
   return { headers: { "X-Jatrami-Portal": clave }, redirect: "error" as const };
 }
 
-function cliente() {
+export function cliente() {
   const url = process.env.POCKETBASE_URL;
   if (!url) throw new Error("Servicio sin configurar");
   const pb = new PocketBase(url);

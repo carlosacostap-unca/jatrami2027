@@ -13,6 +13,14 @@ El sitio usa Node 24 y el SDK de PocketBase desde Next.js. La versión de refere
 
 Para el VPS actual, copiar el valor de `PB_PORTAL_KEY` de `.env.local` a los secretos del servidor Next.js en Dokploy. No copiar el archivo completo. Las reglas de creación de ambas colecciones verifican la cabecera `X-Jatrami-Portal`, que Next.js añade únicamente a las altas. Las entregas además requieren una sesión del investigador propietario. Si se rota la clave, actualizar ambas reglas y el secreto del servidor en la misma intervención. Tratar los respaldos y las exportaciones del esquema como confidenciales porque las reglas contienen la clave.
 
+### Registro e ingreso con Google
+
+En la colección de autenticación `investigadores`, habilitar Google y asociar el campo OAuth2 `name` a `nombre`. Mantener habilitado el ingreso por contraseña. Las credenciales del cliente de Google se guardan solo en PocketBase. En Google Cloud la URI autorizada para JATRAMI es `https://pb-jatrami2027.epixum.com/api/oauth2-redirect`.
+
+Cuando Next.js se conecta a PocketBase por una URL interna, definir además `POCKETBASE_PUBLIC_URL=https://pb-jatrami2027.epixum.com` en Dokploy. Si `POCKETBASE_URL` ya tiene ese valor, alcanza con la configuración actual. El navegador necesita acceso a `/api/realtime` (GET y POST, con eventos SSE sin búfer y CORS para el sitio) y Google vuelve a `/api/oauth2-redirect`. El intercambio del código y el acceso a los registros se realizan desde Next.js.
+
+El botón **Continuar con Google** abre una ventana y usa el [flujo OAuth2 de PocketBase](https://pocketbase.io/docs/authentication/). El servidor conserva el verificador PKCE en una cookie HttpOnly de cinco minutos. Al terminar solo emite la cookie de sesión habitual. Para interrumpir un intento usar **Cancelar acceso con Google**. PocketBase gestiona las vinculaciones por correo verificado. Si una cuenta previamente creada con contraseña sigue sin verificar, PocketBase puede invalidar esa contraseña al asociar la identidad de Google.
+
 ### MCP local de Codex
 
 El servidor `pocketbase-jatrami2027` está configurado en `.codex/config.toml` para este proyecto. Utiliza Node 24 y el SDK de MCP instalado por `npm ci`. En otro equipo, configurar el transporte stdio con `node` y la ruta absoluta a `scripts/mcp-pocketbase.mjs` como único argumento. Solo admite el dominio de JATRAMI. Lee `POCKETBASE_URL`, `PB_SUPERUSER_EMAIL`, `PB_SUPERUSER_PASSWORD` y `PB_PORTAL_KEY` desde `.env.local`. Las dos variables de superusuario son exclusivas de la administración local y deben quedar fuera de Dokploy.
@@ -30,6 +38,10 @@ Ante un incidente, suspender altas de trabajos y mantener la consulta de comprob
 Con Node 24 y Google Chrome instalado, definir `PB_BIN` como ruta absoluta al ejecutable oficial de prueba. Ejecutar `npm run build` y luego `npm test`. Las pruebas arrancan sus propios procesos en loopback y crean datos sintéticos en carpetas temporales, sin usar la instancia configurada para el sitio.
 
 La prueba de navegador utiliza una ventana de recepción sintética para poder ejecutar el recorrido fuera de las fechas oficiales. La prueba de plazos verifica los límites reales. Las pruebas de publicación levantan un proxy HTTP local delante de Next.js. No cambian Dokploy ni prueban las reglas de red del VPS.
+
+### Verificación de Google del 17 de diciembre de 2026
+
+Pasaron la compilación, el lint y las diez pruebas. En Chrome con PocketBase 0.40.6 local y Google simulado se comprobó el alta, la cancelación, el reingreso y la vinculación por correo sin duplicar investigadores. En una prueba aparte, el portal local se conectó al PocketBase del VPS y llegó a la pantalla de acceso real de Google. Se canceló antes de ingresar credenciales.
 
 ### Verificación local del 16 de diciembre de 2026
 

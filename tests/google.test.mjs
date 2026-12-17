@@ -1,0 +1,139 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { createServer } from "node:http";
+import { join } from "node:path";
+import { text } from "node:stream/consumers";
+import { chromium } from "playwright-core";
+import PocketBase from "pocketbase";
+import { instancia } from "./instancia.mjs";
+import { sitio } from "./sitio.mjs";
+
+test("Google crea un investigador y permite volver a ingresar con la misma cuenta", async t => {
+  const pb = await instancia(t);
+  const callback = pb.url + "/api/oauth2-redirect";
+  const perfil = { sub:"id-google-prueba", name:"Ana Núñez", email:"ana@example.org", email_verified:true };
+  const codigos = new Map();
+  let canjes = 0;
+  const proveedor = createServer(async (req, res) => {
+    res.setHeader("Content-Type", "application/json");
+    if (req.url === "/token") {
+      const datos = new URLSearchParams(await text(req));
+      const desafio = createHash("sha256").update(datos.get("code_verifier") ?? "").digest("base64url");
+      if (datos.get("redirect_uri") === callback && codigos.get(datos.get("code")) === desafio) {
+        codigos.delete(datos.get("code"));
+        canjes++;
+        return res.end(JSON.stringify({ access_token:"prueba-privada", token_type:"Bearer", expires_in:3600 }));
+      }
+    }
+    if (req.url === "/perfil" && req.headers.authorization === "Bearer prueba-privada")
+      return res.end(JSON.stringify(perfil));
+    res.writeHead(400).end("{}");
+  });
+  await new Promise(resolve => proveedor.listen(0,"127.0.0.1",resolve));
+  t.after(() => proveedor.close());
+  const origen = "http://127.0.0.1:" + proveedor.address().port;
+  await pb.detener();
+  const password = crypto.randomUUID();
+  execFileSync(process.env.PB_BIN, ["superuser","upsert","admin@example.org",password,
+    "--dir="+join(pb.dir,"datos"),"--automigrate=false"], { windowsHide:true, stdio:"ignore" });
+  await pb.iniciar();
+  const admin = new PocketBase(pb.url);
+  await admin.collection("_superusers").authWithPassword("admin@example.org",password);
+  const { url, solicitar } = await sitio(t,pb,{ POCKETBASE_PUBLIC_URL:pb.url });
+  const ruta = "/api/sesion/google";
+  const state = crypto.randomUUID();
+  assert.equal((await solicitar(ruta,"",{state})).status,503);
+  const coleccion = await admin.collections.update("investigadores", { oauth2: {
+    enabled:true, providers:[{ name:"google", clientId:"demo", clientSecret:"demo",
+      tokenURL:origen+"/token", userInfoURL:origen+"/perfil" }],
+  }});
+  assert.equal(coleccion.oauth2.mappedFields.name,"nombre");
+  const inicio = await solicitar(ruta,"",{state});
+  assert.equal(inicio.status,200);
+  const cookie = inicio.headers.get("set-cookie");
+  assert.match(cookie,/HttpOnly/);
+  assert.match(cookie,/SameSite=strict/i);
+  assert.equal((await solicitar(ruta,cookie.split(";")[0],{state:crypto.randomUUID(),code:"ajeno"},"PUT")).status,400);
+  assert.equal((await solicitar(ruta,"",{state,code:"sin-cookie"},"PUT")).status,400);
+  const externo = await fetch(url+ruta,{method:"POST",headers:{origin:"https://example.org"},body:JSON.stringify({state})});
+  assert.equal(externo.status,403);
+  assert.equal(canjes,0);
+
+  const navegador = await chromium.launch({channel:"chrome"});
+  t.after(() => navegador.close());
+  const contexto = await navegador.newContext();
+  const pagina = await contexto.newPage();
+  pagina.setDefaultTimeout(8000);
+  let cancelar = true;
+  await contexto.route("https://accounts.google.com/**", async route => {
+    const params = new URL(route.request().url()).searchParams;
+    const destino = new URL(callback);
+    if (params.get("redirect_uri") !== callback || params.get("code_challenge_method") !== "S256")
+      return route.abort();
+    destino.searchParams.set("state",params.get("state"));
+    if (cancelar) destino.searchParams.set("error","access_denied");
+    else {
+      const code = crypto.randomUUID();
+      codigos.set(code,params.get("code_challenge"));
+      destino.searchParams.set("code",code);
+    }
+    await route.fulfill({status:302,headers:{location:destino.href}});
+  });
+  const boton = name => pagina.getByRole("button",{name,exact:true});
+  const acceso = boton("Continuar con Google");
+  const respuestas = [];
+  await pagina.route(url+ruta, async route => {
+    if (route.request().method() !== "PUT") return route.continue();
+    const response = await route.fetch();
+    respuestas.push(await response.json());
+    await route.fulfill({response});
+  });
+  await pagina.goto(url+"/portal");
+  await acceso.click();
+  await pagina.getByText(/No se completó el acceso con Google/).waitFor();
+  assert.equal(canjes,0);
+  cancelar = false;
+  for (const width of [390,1366]) {
+    await pagina.setViewportSize({width,height:900});
+    if (width === 390) await boton("Crear una cuenta").click();
+    await acceso.waitFor();
+    assert.equal(await pagina.evaluate(() => document.documentElement.scrollWidth),width);
+    if (process.env.CAPTURAS) await pagina.screenshot({path:join(process.env.CAPTURAS,"google"+width+".png")});
+    const respuesta = pagina.waitForResponse(r => r.url() === url+ruta && r.request().method() === "PUT");
+    await acceso.click();
+    const r = await respuesta;
+    assert.equal(r.status(),200);
+    assert.deepEqual(respuestas.shift(),{ingreso:true});
+    await pagina.getByText(perfil.name,{exact:true}).waitFor();
+    await pagina.getByText("Todavía no presentaste resúmenes.").waitFor();
+    const cookies = await contexto.cookies(url);
+    assert.ok(cookies.some(c => c.name === "jatrami_sesion" && c.httpOnly));
+    assert.ok(!cookies.some(c => c.name === "jatrami_google"));
+    assert.equal(await pagina.evaluate(() => localStorage.getItem("pocketbase_auth")),null);
+    await boton("Cerrar sesión").click();
+    await acceso.waitFor();
+  }
+  assert.equal(canjes,2);
+  const cuentas = await admin.collection("investigadores").getFullList();
+  assert.equal(cuentas.length,1);
+  assert.equal(cuentas[0].email,perfil.email);
+  assert.equal(cuentas[0].nombre,perfil.name);
+  assert.ok(cuentas[0].verified);
+
+  // Una cuenta creada por correo conserva su id y sus relaciones al vincularse.
+  perfil.sub = "id-google-existente";
+  perfil.email = "existente@example.org";
+  const clave = crypto.randomUUID();
+  const previa = await admin.collection("investigadores").create({
+    nombre:"Investigador previo", email:perfil.email, password:clave, passwordConfirm:clave,
+  });
+  await acceso.click();
+  await pagina.getByText(previa.nombre,{exact:true}).waitFor();
+  const vinculada = await admin.collection("investigadores").getOne(previa.id);
+  assert.equal(vinculada.email,perfil.email);
+  assert.ok(vinculada.verified);
+  assert.equal((await admin.collection("investigadores").getFullList()).length,2);
+  assert.equal(canjes,3);
+});

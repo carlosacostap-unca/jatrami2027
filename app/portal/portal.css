@@ -21,6 +21,15 @@
 .portal .campos { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
 .portal .volver, .portal .btn { justify-self: start; }
 .portal .acceso .btn { justify-self: stretch; }
+.portal .google {
+  background: white; color: #1f1f1f; border: 1px solid #747775;
+  padding: 10px 12px; font-size: 15px; font-weight: 500;
+}
+.portal .google:hover { background: #f5f8fc; }
+.portal .alternativa { display: flex; align-items: center; gap: 12px; color: var(--text); font-size: 14px; }
+.portal .alternativa::before, .portal .alternativa::after {
+  content: ""; flex: 1; height: 1px; background: var(--line);
+}
 .portal .firmas > div { display: flex; gap: 6px; margin-top: 8px; align-items: center; }
 .portal .firmas input { margin: 0; }
 .firmas button:not(.text-link) {

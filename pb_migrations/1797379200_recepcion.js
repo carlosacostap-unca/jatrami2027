@@ -9,6 +9,7 @@ migrate((app) => {
     viewRule: '@request.auth.collectionName = "investigadores" && id = @request.auth.id',
     listRule: null, updateRule: null, deleteRule: null, manageRule: null,
     passwordAuth: { enabled: true, identityFields: ["email"] },
+    oauth2: { mappedFields: { name: "nombre" } },
     authToken: { duration: 28800 },
   });
   app.save(cuenta);
