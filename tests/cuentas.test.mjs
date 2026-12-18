@@ -10,7 +10,7 @@ test("Sesiones independientes, expiración, salida y caída del servicio", async
   const a = await cuenta("Ana");
   const b = await cuenta("Bruno");
   const {email,password} = a.alta;
-  for (const campo of [{nombre:" "},{email:"a"},{passwordConfirm:"x"},{verified:true}]) {
+  for (const campo of [{nombre:" "},{email:"a"},{passwordConfirm:"x"},{verified:true},{roles:["administrador"]},{versionRoles:4}]) {
     assert.equal((await solicitar("/api/registro","",{...a.alta,...campo})).status,400);
   }
   assert.equal((await solicitar("/api/registro","",a.alta)).status,409);

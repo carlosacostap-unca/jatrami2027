@@ -1,19 +1,19 @@
 import { ClientResponseError, type RecordModel } from "pocketbase";
 import { convocatoria, limite } from "../../convocatoria";
 import { fechaLarga } from "../../jornadas";
-import { autenticado, cuerpo, ErrorPortal, opcionesAlta, respuesta } from "../servicio";
+import { investigador as comoInvestigador, cuerpo, ErrorPortal, opcionesAlta, respuesta } from "../servicio";
 import { validar } from "./documento";
 
 function publico({id,titulo,area,autores,created,documento}: RecordModel) {
   return {id,titulo,area,autores,created,formato:documento.split(".").pop().toUpperCase()};
 }
 
-export const GET = autenticado(async (_, pb) => {
+export const GET = comoInvestigador(async (_, pb) => {
   const trabajos = await pb.collection("resumenes").getFullList({ sort: "-created" });
   return respuesta({ trabajos: trabajos.map(publico), convocatoria: convocatoria() });
 });
 
-export const POST = autenticado(async (req, pb, investigador) => {
+export const POST = comoInvestigador(async (req, pb, investigador) => {
   const datos = await cuerpo(req, limite + 1024 * 1024);
   const form = await datos.formData().catch(() => { throw new ErrorPortal("Formulario inválido."); });
   const envio = await validar(form);

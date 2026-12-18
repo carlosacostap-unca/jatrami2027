@@ -24,12 +24,19 @@ test("Migración y permisos de cuentas y documentos", async t => {
   for (const pb of [a,b]) {
     const email = crypto.randomUUID() + "@example.org";
     const password = crypto.randomUUID();
-    const alta = {nombre:"Prueba",email,password,passwordConfirm:password};
-    await denegado(pb.collection("investigadores").create(alta));
-    await pb.collection("investigadores").create(alta,portal);
-    await pb.collection("investigadores").authWithPassword(email,password);
+    const alta = {roles:["investigador"],name:"Prueba",email,password,passwordConfirm:password};
+    await denegado(pb.collection("users").create(alta));
+    await denegado(pb.collection("users").create({...alta,roles:["administrador"]},portal));
+    await pb.collection("users").create(alta,portal);
+    await pb.collection("users").authWithPassword(email,password);
   }
-  const uid = a.authStore.record.id;
+  const titular=a.authStore.record.id;
+  const uid=(await a.collection("investigadores").create({usuario:titular},portal)).id;
+  assert.notEqual(uid,titular);
+  await denegado(b.collection("investigadores").getOne(uid));
+  await denegado(b.collection("investigadores").update(uid,{pais:"AR"},portal));
+  await denegado(a.collection("investigadores").update(uid,{usuario:b.authStore.record.id},portal));
+  await denegado(a.collection("users").update(titular,{roles:["administrador"],versionRoles:1},portal));
   const datos = {investigador:uid,titulo:"Prueba",autores:["Firma"],area:areas[0],
     claveEnvio:crypto.randomUUID(),huella:"0".repeat(64),
     documento:new File(["%PDF-1.7\n"],"a.pdf",{type:"application/pdf"})};
@@ -39,11 +46,11 @@ test("Migración y permisos de cuentas y documentos", async t => {
   for (const cliente of [visita,b,a]) {
     const trabajos = cliente.collection("resumenes");
     if (cliente !== a) {
-      await denegado(cliente.collection("investigadores").getOne(uid));
+      await denegado(cliente.collection("users").getOne(titular));
       await denegado(trabajos.create(datos,portal));
       await denegado(trabajos.getOne(registro.id));
     }
-    await denegado(cliente.collection("investigadores").getList());
+    assert.equal((await cliente.collection("users").getList()).totalItems,0);
     assert.equal((await trabajos.getList()).totalItems,cliente === a ? 1 : 0);
     await denegado(trabajos.update(registro.id,{titulo:"Cambio"}));
     await denegado(trabajos.delete(registro.id));

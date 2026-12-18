@@ -73,7 +73,7 @@ function Formulario({ volver, confirmar }: { volver: () => void; confirmar: (t: 
     esperar(true);
     try {
       const r = await fetch("/api/resumenes", { method:"POST", body:datos });
-      if (r.status === 401) return location.replace("/portal");
+      if (r.status === 401 || r.status === 403 && r.headers.get("X-Portal-Permisos")) return location.replace("/portal");
       if (r.status >= 500) throw Error();
       const resultado = await r.json();
       if (!r.ok) return informar(resultado.error);
@@ -137,7 +137,7 @@ export function Trabajos() {
     async function cargar() {
       try {
         const r = await fetch("/api/resumenes", { cache:"no-store", signal:control.signal });
-        if (r.status === 401) return location.replace("/portal");
+        if (r.status === 401 || r.status === 403 && r.headers.get("X-Portal-Permisos")) return location.replace("/portal");
         if (!r.ok) throw Error();
         const resultado: Datos = await r.json();
         if (!control.signal.aborted) {

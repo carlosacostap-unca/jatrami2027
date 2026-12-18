@@ -15,7 +15,7 @@
 .portal small { color: var(--text); font-size: 14px; }
 .portal button:disabled { opacity: .6; cursor: default; }
 .portal [role="alert"] { padding: 12px 16px; border-left: 3px solid var(--accent); background: #fff2e6; }
-.portal .usuario { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 16px; border-bottom: 1px solid var(--line); margin-bottom: 30px; padding-bottom: 22px; }
+.portal .usuario { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 16px; border-bottom: 1px solid var(--line); margin-bottom: 16px; padding-bottom: 22px; }
 .portal strong { overflow-wrap: anywhere; }
 .portal :is(fieldset, label, .panel, .panel > *, .trabajo > div) { min-width: 0; }
 .portal .campos { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
@@ -56,4 +56,29 @@
   .portal .firmas > div { gap: 3px; }
   .firmas button:not(.text-link) { width: 32px; }
   .portal .btn { justify-self: stretch; }
+}
+.permisos, .secciones, .busqueda, .seleccion label {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+}
+.permisos span { font-size: 13px; border-radius: 20px; color: #344b63; background: #e2eaf0; padding: 5px 12px; font-weight: 600; }
+.secciones { margin: 22px 0 18px; gap: 5px; }
+.secciones button {
+  display: inline-flex; align-items: center; gap: 7px; padding: 12px 14px;
+  border-radius: 8px; font-size: 15px; font-weight: 600; color: var(--text);
+}
+.secciones button:hover { color: var(--rust); background: #ffede2; }
+.secciones [aria-current=page] { background: #122d49; color: white; }
+.portal .busqueda input { flex: 1 1 220px; min-width: 0; margin: 0; }
+.portal .administracion { overflow-wrap: anywhere; }
+.portal .administracion .trabajo > div { flex: 1 1 250px; }
+.administracion .trabajo p { font-size: 14px; font-weight: 600; margin-top: 6px; color: var(--rust); }
+.administracion .trabajo .text-link { min-height: 42px; }
+.portal .seleccion { gap: 8px; }
+.seleccion legend { margin-bottom: 12px; }
+.seleccion label { padding: 13px; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
+.seleccion label:has(:checked) { background: #fff5ee; border-color: var(--accent); }
+.portal .seleccion input { width: 19px; height: 19px; padding: 0; margin: 0; accent-color: var(--rust); }
+@media (max-width: 600px) {
+  .portal .busqueda button { width: 100%; }
+  .secciones button { padding: 12px 8px; font-size: 14px; }
 }

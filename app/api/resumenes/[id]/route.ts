@@ -1,7 +1,7 @@
 import { ClientResponseError } from "pocketbase";
-import { autenticado, ErrorPortal, privado } from "../../servicio";
+import { investigador as comoInvestigador, ErrorPortal, privado } from "../../servicio";
 
-export const GET = autenticado(async (req, pb, investigador) => {
+export const GET = comoInvestigador(async (req, pb, investigador) => {
   const id = req.nextUrl.pathname.split("/").at(-1) ?? "";
   const ausente = new ErrorPortal("Documento no disponible.",404);
   if (!/^[a-z0-9]{15}$/.test(id)) throw ausente;

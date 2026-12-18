@@ -1,0 +1,183 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import PocketBase from "pocketbase";
+import { chromium } from "playwright-core";
+import { join } from "node:path";
+import { instancia } from "./instancia.mjs";
+import { sitio } from "./sitio.mjs";
+import { inicializar } from "../scripts/operaciones.mjs";
+import { archivos } from "./documentos.mjs";
+import { areas } from "../app/jornadas.ts";
+
+async function preparar(t) {
+  const pb=await instancia(t);
+  const admin=new PocketBase(pb.url);
+  await admin.collection("_superusers").authWithPassword("admin@example.org",pb.password);
+  const web=await sitio(t,pb);
+  async function alta(nombre) {
+    const usuario=await web.cuenta(nombre);
+    const datos=await (await web.solicitar("/api/sesion",usuario.cookie)).json();
+    assert.deepEqual(datos.roles,["investigador"]);
+    return {...usuario,id:datos.id};
+  }
+  return {...web,admin,alta,pb};
+}
+
+test("Panel, perfiles y revocaciones simultáneas con una única auditoría",async t=>{
+  const {admin,alta,solicitar}=await preparar(t);
+  const a=await alta("Ana"), b=await alta("Beto"), c=await alta("Cora");
+  const ruta="/api/admin/usuarios";
+  const usuarios=admin.collection("users");
+  const historial=admin.collection("cambios_roles");
+  const adminRol="administrador", inv="investigador", eva="evaluador";
+  const cambiar=(actor,cuenta,roles,version=0)=>solicitar(ruta+"/"+cuenta.id+"/roles",actor.cookie,{roles,version},"PUT");
+  const ver=async u=>(await (await solicitar("/api/sesion",u.cookie)).json()).roles;
+  await assert.rejects(inicializar(admin,a.id),/verificada/);
+  await usuarios.update(a.id,{verified:true});
+  await inicializar(admin,a.id);
+  await assert.rejects(inicializar(admin,a.id),/inicializó/);
+  assert.deepEqual(await ver(a),[inv,adminRol]);
+  assert.equal((await solicitar(ruta,b.cookie)).status,403);
+  assert.equal((await cambiar(b,b,[adminRol])).status,403);
+  const buscar=await solicitar(ruta+"?q="+encodeURIComponent(b.alta.email),a.cookie);
+  const pagina=await buscar.json();
+  assert.deepEqual(pagina.cuentas,[{id:b.id,nombre:"Beto",roles:[inv],email:b.alta.email,version:0}]);
+  assert.equal((await cambiar(a,a,[],1)).status,409);
+  assert.equal((await cambiar(a,b,["raiz"])).status,400);
+  assert.equal((await cambiar(a,b,[inv])).status,200);
+  assert.equal((await historial.getFullList()).length,1);
+  assert.equal((await cambiar(a,b,[inv,adminRol])).status,200);
+  assert.equal((await cambiar(a,b,[eva])).status,409);
+  assert.deepEqual(await ver(b),[inv,adminRol]);
+  const p="/api/perfil";
+  for (let i=0;i<9;i++) {
+    const password=crypto.randomUUID();
+    await usuarios.create({email:"p"+i+"@example.org",name:"Extra "+i,password,passwordConfirm:password});
+  }
+  const segunda=await (await solicitar(ruta+"?pagina=2",a.cookie)).json();
+  assert.equal(segunda.paginas,2);
+  assert.equal(segunda.cuentas.length,2);
+  const regla=(await admin.collections.getOne("investigadores")).createRule;
+  await admin.collections.update("investigadores",{createRule:null});
+  assert.equal((await solicitar(p,c.cookie)).status,503);
+  await admin.collections.update("investigadores",{createRule:regla});
+  const altas=await Promise.all([1,2,3].map(()=>solicitar(p,c.cookie)));
+  assert.ok(altas.every(r=>r.ok));
+  const fichas=admin.collection("investigadores");
+  const perfil=await fichas.getFirstListItem('usuario="'+c.id+'"');
+  const info={institucion:"UNCa",pais:"Argentina",orcid:"0000-0002-1825-0097"};
+  assert.equal((await solicitar(p,c.cookie,{...info,usuario:a.id},"PUT")).status,400);
+  assert.equal((await solicitar(p,c.cookie,info,"PUT")).status,200);
+  assert.deepEqual(await (await solicitar(p,c.cookie)).json(),info);
+  const doc=(await archivos())[0];
+  const f=new FormData();
+  for(const [k,v] of Object.entries({titulo:"Trabajo",autor:"Firma",area:areas[0],documento:doc,claveEnvio:crypto.randomUUID()})) f.set(k,v);
+  const entrega=await (await solicitar("/api/resumenes",c.cookie,f)).json();
+  assert.ok(entrega.id);
+  const archivo="/api/resumenes/"+entrega.id;
+  const directo=new PocketBase(admin.baseURL);
+  await directo.collection("users").authWithPassword(c.alta.email,c.alta.password);
+  const original=await directo.collection("resumenes").getOne(entrega.id);
+  const enlace=directo.files.getURL(original,original.documento,{token:await directo.files.getToken()});
+  assert.equal((await cambiar(a,c,[eva])).status,200);
+  for(const url of [p,archivo,"/api/resumenes",ruta]) assert.equal((await solicitar(url,c.cookie)).status,403);
+  assert.equal((await fetch(enlace)).ok,false);
+  await assert.rejects(directo.collection("investigadores").getOne(perfil.id));
+  await assert.rejects(directo.collection("resumenes").getOne(entrega.id));
+  assert.equal((await cambiar(a,c,[],1)).status,200);
+  assert.deepEqual(await ver(c),[]);
+  assert.equal((await cambiar(a,c,[inv,eva],2)).status,200);
+  assert.deepEqual(await (await solicitar(p,c.cookie)).json(),info);
+  assert.deepEqual(await (await solicitar(archivo,c.cookie)).arrayBuffer(),await doc.arrayBuffer());
+  assert.equal((await fichas.getFullList()).length,1);
+  const revocaciones=await Promise.all([cambiar(a,b,[inv],1),cambiar(b,a,[inv],1)]);
+  const estados=revocaciones.map(r=>r.status).sort();
+  assert.equal(estados[0],200);
+  assert.ok([403,409].includes(estados[1]),String(estados));
+  assert.equal((await usuarios.getFullList()).filter(u=>u.roles.includes(adminRol)).length,1);
+  const cambios=await historial.getFullList({sort:"secuencia"});
+  assert.deepEqual(cambios.map(e=>e.secuencia),[1,2,3,4,5,6]);
+  assert.equal(cambios[0].origen,"inicial");
+  assert.equal(cambios[1].actor,a.id);
+  assert.deepEqual(cambios[1].anteriores,[inv]);
+  assert.deepEqual(cambios[1].nuevos,[inv,adminRol]);
+  const vigente=(await ver(a)).includes(adminRol)?a:b;
+  await admin.collections.update("cambios_roles",{createRule:null});
+  assert.ok(!(await cambiar(vigente,c,[inv],3)).ok);
+  assert.deepEqual(await ver(c),[inv,eva]);
+  assert.equal((await historial.getFullList()).length,6);
+});
+
+test("Perfil opcional, administración móvil y ocho combinaciones de roles",async t=>{
+  const {url,admin,alta,solicitar}=await preparar(t);
+  const a=await alta("Organización"), b=await alta("Investigadora de Prueba");
+  const usuarios=admin.collection("users");
+  await usuarios.update(a.id,{verified:true});
+  await inicializar(admin,a.id);
+  const navegador=await chromium.launch({channel:"chrome"});
+  t.after(()=>navegador.close());
+  const abrir=async u=>{
+    const page=await navegador.newPage();
+    page.setDefaultTimeout(6000);
+    await page.goto(url+"/portal");
+    await page.getByLabel("Correo electrónico").fill(u.alta.email);
+    await page.getByLabel("Contraseña").fill(u.alta.password);
+    await page.getByRole("button",{name:"Ingresar"}).click();
+    await page.getByRole("button",{name:"Cerrar sesión"}).waitFor();
+    return page;
+  };
+  const page=await abrir(a);
+  const boton=name=>page.getByRole("button",{name,exact:true});
+  for(const width of [390,1366]){
+    await page.setViewportSize({width,height:900});
+    await boton("Mi perfil").click();
+    await page.getByLabel("Institución").fill(width===390?"UNCa":"");
+    await boton("Guardar perfil").click();
+    await page.getByText("Perfil guardado.").waitFor();
+    await boton("Administración").click();
+    await page.getByLabel("Nombre o correo").fill("Investigadora de Prueba");
+    await boton("Buscar").click();
+    await boton("Editar roles").click();
+    const marcar=()=>page.getByLabel("Evaluador",{exact:true}).click();
+    await marcar();
+    await boton("Revisar cambios").click();
+    await boton("Cancelar").click();
+    assert.equal((await usuarios.getOne(b.id)).versionRoles,width===390?0:2);
+    await boton("Editar roles").click();
+    if(width===390){
+      await marcar();
+      await boton("Revisar cambios").click();
+      const r=await solicitar("/api/admin/usuarios/"+b.id+"/roles",a.cookie,{roles:["investigador","evaluador"],version:0},"PUT");
+      assert.equal(r.status,200);
+      await boton("Confirmar cambios").click();
+      await page.getByText(/Los permisos cambiaron/).waitFor();
+      await boton("Editar roles").click();
+      await page.getByLabel("Administrador",{exact:true}).click();
+    }else await marcar();
+    await boton("Revisar cambios").click();
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
+    if(process.env.CAPTURAS) await page.screenshot({path:join(process.env.CAPTURAS,"roles"+width+".png"),fullPage:true});
+    await boton("Confirmar cambios").click();
+    await page.getByText(/Roles actualizados/).waitFor();
+  }
+  const otra=await abrir(b);
+  await otra.evaluate(()=>localStorage.setItem("roles",'["administrador"]'));
+  const nombres=["investigador","evaluador","administrador"];
+  for(let i=0;i<8;i++){
+    const roles=nombres.filter((_,bit)=>i&(1<<bit));
+    const version=(await usuarios.getOne(b.id)).versionRoles;
+    const r=await solicitar("/api/admin/usuarios/"+b.id+"/roles",a.cookie,{roles,version},"PUT");
+    assert.equal(r.status,200);
+    await otra.reload();
+    await otra.getByRole("button",{name:"Cerrar sesión"}).waitFor();
+    for (const [bit,name] of ["Resúmenes","Evaluación","Administración"].entries()){
+      assert.equal(await otra.getByRole("button",{name,exact:true}).count(),Number(!!(i&(1<<bit))));
+    }
+    if(!i) await otra.getByText(/no tiene permisos/).waitFor();
+    if(i===2) {
+      await otra.getByText(/todavía no está habilitada/).waitFor();
+      assert.equal((await solicitar("/api/resumenes",b.cookie)).status,403);
+    }
+    assert.equal((await solicitar("/api/admin/usuarios",b.cookie)).status,i&4?200:403);
+  }
+});

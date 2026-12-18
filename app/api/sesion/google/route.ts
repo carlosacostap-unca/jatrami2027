@@ -32,7 +32,7 @@ export const GET = endpoint(async () => respuesta({ origen: origenPublico() }));
 
 export const POST = endpoint(async req => {
   const { state } = await parametros(req);
-  const { oauth2 } = await cliente().collection("investigadores").listAuthMethods();
+  const { oauth2 } = await cliente().collection("users").listAuthMethods();
   const google = oauth2.providers.find(p => p.name === "google");
   if (!oauth2.enabled || !google || google.codeChallengeMethod !== "S256" || !google.codeVerifier)
     throw new ErrorPortal("El acceso con Google no está disponible en este momento.", 503);
@@ -53,9 +53,11 @@ export const PUT = endpoint(async req => {
 
   try {
     // Solo se acepta el código. PocketBase obtiene el nombre y el correo de Google.
-    const { token } = await cliente().collection("investigadores").authWithOAuth2Code(
-      "google", code, verificador, retorno(), {}, opcionesAlta(),
+    const { token, record, meta } = await cliente().collection("users").authWithOAuth2Code(
+      "google", code, verificador, retorno(), { emailVisibility: true, roles: ["investigador"] }, opcionesAlta(),
     );
+    if (!record.verified || !record.email || meta?.rawUser?.email_verified !== true)
+      return intento(respuesta({ error: "Google debe verificar tu correo para continuar." }, 400));
     return intento(sesion(respuesta({ ingreso: true }), token));
   } catch (error) {
     if (error instanceof ClientResponseError && error.status === 400)

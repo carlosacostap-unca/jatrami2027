@@ -20,9 +20,12 @@ test("El MCP de uso diario solo ofrece consultas y no expone claves", async t =>
 
 test("La verificación del esquema detecta cambios sin devolver los valores de las reglas", () => {
   const clave = randomBytes(32).toString("hex");
-  const [cuentas, trabajos] = esquema(clave, "cuentas_test");
+  const [cuentas, perfiles, trabajos] = esquema(clave, "cuentas_test","perfil_test");
   assert.deepEqual(diferencias(cuentas, cuentas), []);
   assert.deepEqual(diferencias(trabajos, trabajos), []);
+  const ajeno = structuredClone(perfiles);
+  ajeno.fields[0].collectionId="otra";
+  assert.deepEqual(diferencias(ajeno,perfiles),["usuario.collectionId"]);
   const modificado = structuredClone(trabajos);
   modificado.createRule = "";
   modificado.indexes = [];

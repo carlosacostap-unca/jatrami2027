@@ -2,7 +2,8 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { ArrowRight, LogOut } from "lucide-react";
-import { Trabajos } from "./trabajos";
+import { Espacio } from "./espacio";
+import type { Cuenta } from "../roles";
 import { accederConGoogle, ErrorGoogle } from "./google";
 
 function actualizarSesion() {
@@ -14,7 +15,7 @@ function actualizarSesion() {
 }
 
 export function Portal() {
-  const [nombre, identificar] = useState("");
+  const [cuenta, identificar] = useState<Pick<Cuenta, "nombre" | "id" | "roles">>();
   const [modo, cambiar] = useState<"cargando" | "ingreso" | "registro" | "privado" | "error">("cargando");
   const [mensaje, avisar] = useState("");
   const [enviando, esperar] = useState(false);
@@ -34,17 +35,31 @@ export function Portal() {
   useEffect(() => {
     const control = new AbortController();
     let vencimiento: ReturnType<typeof setTimeout>;
+    let titular = "";
     fetch("/api/sesion", { signal: control.signal, cache: "no-store" })
       .then(async r => {
         if (r.status === 401) return cambiar("ingreso");
         if (!r.ok) throw Error();
         const datos = await r.json();
-        identificar(datos.nombre);
+        titular = datos.id;
+        identificar(datos);
         vencimiento = setTimeout(() => location.reload(), datos.restante);
         cambiar("privado");
       })
       .catch(() => { if (!control.signal.aborted) cambiar("error"); });
 
+    const refrescar = () => {
+      if (!vencimiento) return;
+      fetch("/api/sesion", { signal: control.signal, cache: "no-store" })
+        .then(async r => {
+          if (!r.ok) return location.replace("/portal");
+          const estado = await r.json();
+          if (estado.id !== titular) return location.replace("/portal");
+          identificar(estado);
+        })
+        .catch(() => { if (!control.signal.aborted) cambiar("error"); });
+    };
+    window.addEventListener("focus", refrescar);
     const ocultar = () => { document.body.hidden = true; };
     const restaurar = (e: PageTransitionEvent) => {
       if (e.persisted) location.reload();
@@ -56,6 +71,7 @@ export function Portal() {
     return () => {
       control.abort();
       clearTimeout(vencimiento);
+      window.removeEventListener("focus", refrescar);
       window.removeEventListener("pagehide", ocultar);
       window.removeEventListener("pageshow", restaurar);
       window.removeEventListener("storage", salir);
@@ -115,13 +131,13 @@ export function Portal() {
     <p role="alert">El servicio no está disponible en este momento.</p>
     <button className="btn primary" onClick={() => location.reload()}>Reintentar</button>
   </div>;
-  if (modo === "privado") return <>
+  if (modo === "privado" && cuenta) return <>
     <form className="usuario" onSubmit={enviar}>
-      <strong>{nombre}</strong>
+      <strong>{cuenta.nombre}</strong>
       <button className="text-link" disabled={ocupado}><LogOut size={18} /> Cerrar sesión</button>
     </form>
     {mensaje && <p role="alert">{mensaje}</p>}
-    <Trabajos />
+    <Espacio key={cuenta.id + cuenta.roles.join()} cuenta={cuenta} />
   </>;
 
   return <form className="panel acceso" key={modo} onSubmit={enviar}>

@@ -1,8 +1,8 @@
-import { spawn } from "node:child_process";
+import { spawn, execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { once } from "node:events";
 import { createServer } from "node:net";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, rm, mkdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { setTimeout as pausa } from "node:timers/promises";
@@ -37,8 +37,8 @@ export async function iniciar(cmd, args, url, env = {}) {
   throw new Error("No arrancó el servicio de prueba. " + diagnostico);
 }
 
-export async function instancia(t) {
-  if (!process.env.PB_BIN) throw Error("Definí PB_BIN con la ruta a PocketBase 0.40.6");
+export async function instancia(t, previa = false) {
+  if (!process.env.PB_BIN) throw Error("Definí PB_BIN con la ruta a PocketBase 0.36.5 o 0.40.6");
   const dir = await mkdtemp(join(tmpdir(), "jatrami-test-"));
   const host = "127.0.0.1:" + await puertoLibre();
   const url = "http://" + host;
@@ -49,15 +49,21 @@ export async function instancia(t) {
   });
   const pb = {
     dir, url, clave: randomBytes(32).toString("hex"),
-    async iniciar(datos = "datos") {
+    migraciones: previa ? join(dir,"incremental") : resolve("pb_migrations"),
+    async iniciar(datos = "datos", mapa = {}) {
       parar = await iniciar(process.env.PB_BIN, [
         "serve", "--http=" + host, "--dir=" + join(dir, datos),
-        "--migrationsDir=" + resolve("pb_migrations"), "--automigrate=false",
+        "--migrationsDir=" + pb.migraciones, "--automigrate=false",
         "--hooksDir=" + join(dir, "hooks"), "--publicDir=" + join(dir, "public"),
-      ], url + "/api/health", { PB_PORTAL_KEY: pb.clave });
+      ], url + "/api/health", { PB_PORTAL_KEY: pb.clave, JATRAMI_MAPA_VERIFICADO: JSON.stringify(mapa) });
     },
     detener: () => parar(),
   };
+  await mkdir(pb.migraciones,{recursive:true});
+  pb.password = crypto.randomUUID();
+  execFileSync(process.env.PB_BIN,["superuser","upsert","admin@example.org",pb.password,
+    "--dir="+join(dir,"datos"),"--migrationsDir="+join(dir,"vacio"),"--automigrate=false"],
+    {windowsHide:true,stdio:"ignore"});
   await pb.iniciar();
   return pb;
 }

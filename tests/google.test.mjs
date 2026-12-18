@@ -1,6 +1,5 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { createServer } from "node:http";
 import { join } from "node:path";
@@ -34,22 +33,18 @@ test("Google crea un investigador y permite volver a ingresar con la misma cuent
   await new Promise(resolve => proveedor.listen(0,"127.0.0.1",resolve));
   t.after(() => proveedor.close());
   const origen = "http://127.0.0.1:" + proveedor.address().port;
-  await pb.detener();
-  const password = crypto.randomUUID();
-  execFileSync(process.env.PB_BIN, ["superuser","upsert","admin@example.org",password,
-    "--dir="+join(pb.dir,"datos"),"--automigrate=false"], { windowsHide:true, stdio:"ignore" });
-  await pb.iniciar();
+  const password = pb.password;
   const admin = new PocketBase(pb.url);
   await admin.collection("_superusers").authWithPassword("admin@example.org",password);
   const { url, solicitar } = await sitio(t,pb,{ POCKETBASE_PUBLIC_URL:pb.url });
   const ruta = "/api/sesion/google";
   const state = crypto.randomUUID();
   assert.equal((await solicitar(ruta,"",{state})).status,503);
-  const coleccion = await admin.collections.update("investigadores", { oauth2: {
+  const coleccion = await admin.collections.update("users", { oauth2: {
     enabled:true, providers:[{ name:"google", clientId:"demo", clientSecret:"demo",
       tokenURL:origen+"/token", userInfoURL:origen+"/perfil" }],
   }});
-  assert.equal(coleccion.oauth2.mappedFields.name,"nombre");
+  assert.equal(coleccion.oauth2.mappedFields.name,"name");
   const inicio = await solicitar(ruta,"",{state});
   assert.equal(inicio.status,200);
   const cookie = inicio.headers.get("set-cookie");
@@ -116,24 +111,41 @@ test("Google crea un investigador y permite volver a ingresar con la misma cuent
     await acceso.waitFor();
   }
   assert.equal(canjes,2);
-  const cuentas = await admin.collection("investigadores").getFullList();
+  const cuentas = await admin.collection("users").getFullList();
   assert.equal(cuentas.length,1);
   assert.equal(cuentas[0].email,perfil.email);
-  assert.equal(cuentas[0].nombre,perfil.name);
+  assert.equal(cuentas[0].name,perfil.name);
   assert.ok(cuentas[0].verified);
+  assert.deepEqual(cuentas[0].roles,["investigador"]);
+  const fichas=await admin.collection("investigadores").getFullList();
+  assert.equal(fichas.length,1);
+  assert.equal(fichas[0].usuario,cuentas[0].id);
 
   // Una cuenta creada por correo conserva su id y sus relaciones al vincularse.
   perfil.sub = "id-google-existente";
   perfil.email = "existente@example.org";
   const clave = crypto.randomUUID();
-  const previa = await admin.collection("investigadores").create({
-    nombre:"Investigador previo", email:perfil.email, password:clave, passwordConfirm:clave,
+  const previa = await admin.collection("users").create({
+    name:"Investigador previo", roles:["evaluador"], email:perfil.email, password:clave, passwordConfirm:clave,
   });
   await acceso.click();
-  await pagina.getByText(previa.nombre,{exact:true}).waitFor();
-  const vinculada = await admin.collection("investigadores").getOne(previa.id);
+  await pagina.getByText(previa.name,{exact:true}).waitFor();
+  const vinculada = await admin.collection("users").getOne(previa.id);
   assert.equal(vinculada.email,perfil.email);
   assert.ok(vinculada.verified);
-  assert.equal((await admin.collection("investigadores").getFullList()).length,2);
+  assert.equal((await admin.collection("users").getFullList()).length,2);
   assert.equal(canjes,3);
+  assert.deepEqual(vinculada.roles,["evaluador"]);
+  await boton("Cerrar sesión").click();
+  await acceso.waitFor();
+  perfil.sub="sin-verificar";
+  perfil.email="invalido@example.org";
+  perfil.email_verified=false;
+  await acceso.click();
+  await pagina.getByRole("alert").waitFor();
+  assert.equal((await admin.collection("users").getFullList()).length,2);
+  assert.equal((await admin.collection("_externalAuths").getFullList()).length,2);
+  assert.ok(!(await contexto.cookies(url)).some(c=>c.name==="jatrami_sesion"));
+  const fallo=await solicitar(ruta,cookie.split(";")[0],{state,code:"codigo-invalido"},"PUT");
+  assert.equal(fallo.status,400);
 });

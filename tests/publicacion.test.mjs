@@ -58,7 +58,8 @@ test("El proxy expone solo Next.js y limita el formulario a 11 MiB", async t => 
   }).listen(port,"127.0.0.1");
   t.after(() => proxy.close());
   await once(proxy,"listening");
-  for (const ruta of ["/api/collections/resumenes/records","/api/collections/investigadores/records","/_/"])
+  for (const ruta of ["/api/collections/resumenes/records","/api/collections/investigadores/records",
+    "/api/collections/users/records","/api/collections/cambios_roles/records","/api/batch","/_/"])
     assert.equal((await fetch(origen+ruta)).status,404);
   const post = (ruta,body,cookie="") => fetch(origen+ruta,{
     method:"POST",headers:{origin:origen,cookie},body,
@@ -67,11 +68,14 @@ test("El proxy expone solo Next.js y limita el formulario a 11 MiB", async t => 
   assert.equal((await post("/api/registro",JSON.stringify({email,password,nombre:"Ana",passwordConfirm:password}))).status,201);
   const ingreso = await post("/api/sesion",JSON.stringify({email,password}));
   const cookie = ingreso.headers.get("set-cookie").split(";")[0];
-  const [pdf] = await archivos();
+  const [pdf,word] = await archivos();
   const contenido = Buffer.from(await pdf.arrayBuffer());
   const corte = contenido.indexOf("startxref");
   const maximo = new File([contenido.subarray(0,corte),Buffer.alloc(10485760-pdf.size,32),contenido.subarray(corte)],"limite.pdf",{type:"application/pdf"});
   const ruta = "/api/resumenes";
   assert.equal((await post(ruta,formulario(maximo),cookie)).status,201);
+  const [,docx] = await archivos(10485760-word.size);
+  assert.equal(docx.size,10485760);
+  assert.equal((await post(ruta,formulario(docx),cookie)).status,201);
   assert.equal((await post(ruta,Buffer.alloc(11*1024**2+1),cookie)).status,413);
 });

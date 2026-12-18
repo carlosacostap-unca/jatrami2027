@@ -1,4 +1,5 @@
 import PocketBase, { ClientResponseError } from "pocketbase";
+import { roles, type Rol } from "../roles";
 import { NextRequest, NextResponse } from "next/server";
 
 const cookie = "jatrami_sesion";
@@ -59,6 +60,7 @@ export function endpoint(
 
 export function autenticado(
   operacion: (req: NextRequest, pb: PocketBase, id: string) => Promise<Response>,
+  requerido?: Rol,
 ) {
   return endpoint(async req => {
     const ingresar = () => sesion(respuesta({ error: "Ingresá para continuar." }, 401));
@@ -68,13 +70,48 @@ export function autenticado(
     pb.authStore.save(token);
     if (!pb.authStore.isValid) return ingresar();
     try {
-      await pb.collection("investigadores").authRefresh();
+      await pb.collection("users").authRefresh();
     } catch (e) {
       if (e instanceof ClientResponseError && [400,401,403,404].includes(e.status)) return ingresar();
       throw e;
     }
-    return operacion(req, pb, pb.authStore.record!.id);
+    const cuenta = pb.authStore.record!;
+    if (cuenta.collectionName !== "users") return ingresar();
+    if (requerido && !rolesActuales(pb).includes(requerido)) {
+      const denegado = respuesta({ error: "No tenés permiso para esta operación." }, 403);
+      denegado.headers.set("X-Portal-Permisos", "actualizar");
+      return denegado;
+    }
+    return operacion(req, pb, cuenta.id);
   });
+}
+
+export function rolesActuales(pb: PocketBase) {
+  const actuales = pb.authStore.record?.roles;
+  return roles.filter(rol => Array.isArray(actuales) && actuales.includes(rol));
+}
+
+export function investigador(
+  operacion: (req: NextRequest, pb: PocketBase, perfilId: string) => Promise<Response>,
+) {
+  return autenticado(async (req, pb, usuario) => {
+    const perfiles = pb.collection("investigadores");
+    const buscar = async () => (await perfiles.getList(1, 1, {
+      filter: pb.filter("usuario = {:usuario}", { usuario }), fields: "id,usuario",
+    })).items[0];
+    let perfil = await buscar();
+    if (!perfil) {
+      try {
+        perfil = await perfiles.create({ usuario }, opcionesAlta());
+      } catch (e) {
+        // Otra solicitud puede haber ganado la creación del perfil único.
+        perfil = await buscar();
+        if (!perfil) throw e;
+      }
+    }
+    if (perfil.usuario !== usuario) throw new ErrorPortal("Perfil no disponible.", 403);
+    return operacion(req, pb, perfil.id);
+  }, "investigador");
 }
 
 // También limita envíos sin Content-Length antes de que se interprete el formulario.
@@ -109,14 +146,14 @@ export async function cuenta(req: NextRequest, registro: boolean) {
   const { password, passwordConfirm } = datos;
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new ErrorPortal("Ingresá un correo válido.");
   const pb = cliente();
-  const cuentas = pb.collection("investigadores");
+  const cuentas = pb.collection("users");
   if (registro) {
     const nombre = datos.nombre.trim();
     if (!nombre || nombre.length > 180) throw new ErrorPortal("Revisá tu nombre completo.");
     if (password.length < 8) throw new ErrorPortal("Usá una contraseña de al menos 8 caracteres.");
     if (password !== passwordConfirm) throw new ErrorPortal("Las contraseñas no coinciden.");
     try {
-      await cuentas.create({ nombre, email, password, passwordConfirm }, opcionesAlta());
+      await cuentas.create({ name: nombre, emailVisibility: true, roles: ["investigador"], email, password, passwordConfirm }, opcionesAlta());
     } catch (e) {
       if (e instanceof ClientResponseError && e.status === 400) {
         if (e.response.data?.email?.code === "validation_not_unique")

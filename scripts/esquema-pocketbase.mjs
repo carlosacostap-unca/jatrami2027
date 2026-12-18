@@ -4,7 +4,7 @@ import { runInNewContext } from "node:vm";
 // Adaptador para la migración local de confianza. No ejecuta código del cliente MCP ni del VPS.
 const fuente = readFileSync(new URL("../pb_migrations/1797379200_recepcion.js", import.meta.url), "utf8");
 
-export function esquema(clave, idCuenta) {
+export function esquemaAnterior(clave, idCuenta) {
   if (!/^[a-f0-9]{64}$/.test(clave)) throw new Error("PB_PORTAL_KEY");
   const colecciones = [];
   class Collection {
@@ -25,6 +25,19 @@ export function esquema(clave, idCuenta) {
     },
   }, { timeout: 1000 });
   return colecciones;
+}
+
+const roles = readFileSync(new URL("../pb_migrations/1797552000_roles.js",import.meta.url),"utf8");
+
+export function esquema(clave, uid, perfilId) {
+  const modelos = runInNewContext(roles + "\nesquemaRoles(clave,uid,perfilId)",
+    { migrate() {}, clave, uid, perfilId }, {timeout:1000});
+  const resultado = JSON.parse(JSON.stringify(modelos));
+  resultado[0].fields.push({name:"email",required:true},{name:"name",required:true,max:180});
+  const original = esquemaAnterior(clave,perfilId)[1];
+  resultado[2].fields = original.fields;
+  resultado[2].indexes = original.indexes;
+  return resultado;
 }
 
 export function diferencias(actual, esperado) {
@@ -48,7 +61,7 @@ export function diferencias(actual, esperado) {
   }
   const normalizar = sql => sql.replace(/[`"\s;]/g, "").toLowerCase();
   for (const sql of indexes ?? []) {
-    if (!actual.indexes.some(i => normalizar(i) === normalizar(sql))) fallos.push("idx_intento");
+    if (!actual.indexes.some(i => normalizar(i) === normalizar(sql))) fallos.push(sql.match(/idx_\w+/)?.[0] ?? "indice");
   }
   return fallos;
 }

@@ -2,11 +2,10 @@ import { readFileSync } from "node:fs";
 import { parseEnv } from "node:util";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { z } from "zod";
 import { esquema, diferencias } from "./esquema-pocketbase.mjs";
 
 const origen = "https://pb-jatrami2027.epixum.com";
-const nombres = ["investigadores", "resumenes"];
+const nombres = ["users", "investigadores", "resumenes", "cambios_roles"];
 const server = new McpServer({ name: "pocketbase-jatrami2027", version: "1.0.0" });
 class ErrorSeguro extends Error {}
 
@@ -39,42 +38,32 @@ async function conectar() {
   return { clave, consultar: (ruta, datos) => api(ruta, token, datos) };
 }
 
-async function colecciones(crear = false) {
+async function colecciones() {
   const { consultar, clave } = await conectar();
   if (!/^[a-f0-9]{64}$/.test(clave)) throw new ErrorSeguro("Revisá PB_PORTAL_KEY en .env.local.");
   const { items, totalItems } = await consultar("collections?perPage=500");
   if (items.length !== totalItems) throw new ErrorSeguro("El listado de colecciones está incompleto.");
   const existentes = nombres.map(nombre => items.find(c => c.name === nombre));
-  if (crear && existentes[1] && !existentes[0])
-    throw new ErrorSeguro("Ya hay resúmenes sin la colección de investigadores. Revisá la relación.");
+  const modelos = esquema(clave,existentes[0]?.id,existentes[1]?.id);
   const resultado = {};
   for (const [i, nombre] of nombres.entries()) {
-    const esperado = esquema(clave, existentes[0]?.id)[i];
-    if (esperado.name !== nombre) throw new ErrorSeguro("Migración inesperada.");
-    let creada = false;
-    if (crear && !existentes[i]) {
-      await consultar("collections", esperado);
-      existentes[i] = await consultar("collections/" + nombre);
-      creada = true;
-    }
+    const esperado = modelos[i];
     const actual = existentes[i];
     const problemas = diferencias(actual, esperado);
-    resultado[nombre] = { existe: !!actual, creada, diferencias: problemas };
+    resultado[nombre] = { existe: !!actual, diferencias: problemas };
     if (!problemas.length) {
       resultado[nombre].campos = esperado.fields.map(({ name, type, maxSize, protected: protegido, values }) =>
         ({ nombre: name, tipo: type, maxSize, protegido, opciones: values?.length }));
     }
-    if (crear && problemas.length) throw new ErrorSeguro(
-      "Se detuvo la configuración en " + nombre + ". Revisá " + problemas.join(", "));
   }
   return resultado;
 }
 
-function herramienta(nombre, descripcion, ejecutar, escritura = false) {
+function herramienta(nombre, descripcion, ejecutar) {
   server.registerTool(nombre, {
     description: descripcion,
-    inputSchema: escritura ? { confirmar: z.literal("crear-faltantes-jatrami2027") } : {},
-    annotations: { readOnlyHint: !escritura, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+    inputSchema: {},
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
   }, async () => {
     try {
       return { content: [{ type: "text", text: JSON.stringify(await ejecutar()) }] };
@@ -92,18 +81,17 @@ herramienta("whoami", "Confirma la identidad administrativa local sin revelar da
   return { origen, rol: "_superusers", identidadVerificada: true };
 });
 herramienta("verificar_colecciones", "Compara campos, permisos e índices con la migración de JATRAMI.", () => colecciones());
-herramienta("totales", "Cuenta investigadores y resúmenes sin devolver registros ni archivos.", async () => {
+herramienta("totales", "Cuenta usuarios, perfiles, resúmenes y cambios de roles sin devolver registros ni archivos.", async () => {
   const { consultar } = await conectar();
   const totales = {};
   for (const nombre of nombres) {
-    const pagina = await consultar("collections/" + nombre + "/records?perPage=1&fields=totalItems");
-    if (!Number.isSafeInteger(pagina.totalItems)) throw new ErrorSeguro("Total no disponible.");
+    const pagina = await consultar("collections/" + nombre + "/records?perPage=1&fields=totalItems").catch(error => {
+      if (error instanceof ErrorSeguro && error.message.includes("HTTP 404")) return {totalItems:null};
+      throw error;
+    });
+    if (pagina.totalItems !== null && !Number.isSafeInteger(pagina.totalItems)) throw new ErrorSeguro("Total no disponible.");
     totales[nombre] = pagina.totalItems;
   }
   return totales;
 });
-if (process.argv.includes("--configurar")) {
-  herramienta("configurar_colecciones", "Crea solo las colecciones faltantes de JATRAMI. Requiere respaldo previo.",
-    () => colecciones(true), true);
-}
 await server.connect(new StdioServerTransport());
