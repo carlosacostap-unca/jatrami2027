@@ -1,4 +1,21 @@
+import Image from "next/image";
 import Link from "next/link";
+
+export function MarcaEncabezado() {
+  return (
+    <div className="header-identity">
+      <Marca />
+      <Image
+        src="/ftyca-unca-blanco.png"
+        alt="Facultad de Tecnología y Ciencias Aplicadas de la Universidad Nacional de Catamarca"
+        width={274}
+        height={320}
+        sizes="(max-width: 680px) 36px, 48px"
+        loading="eager"
+      />
+    </div>
+  );
+}
 
 export function Marca() {
   return (

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
-import { Marca } from "../marca";
+import { MarcaEncabezado } from "../marca";
 import { Portal } from "./portal";
 import "./portal.css";
 
@@ -11,7 +11,7 @@ export default function Investigadores() {
     <div className="portal">
       <header>
         <div className="wrap bar">
-          <Marca />
+          <MarcaEncabezado />
           <Link className="text-link" href="/"><ArrowLeft /> Inicio</Link>
         </div>
       </header>

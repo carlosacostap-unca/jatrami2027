@@ -3,7 +3,7 @@
 import { FileText, Menu, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { Marca } from "./marca";
+import { MarcaEncabezado } from "./marca";
 
 const enlaces = [
   ["inicio", "Inicio"],
@@ -34,7 +34,7 @@ export function Navegacion() {
       if (!event.currentTarget.contains(event.relatedTarget)) abrir(false);
     }}>
       <div className="wrap bar">
-        <Marca />
+        <MarcaEncabezado />
         <button
           ref={boton}
           className="menu"
