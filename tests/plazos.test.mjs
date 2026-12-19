@@ -10,6 +10,10 @@ test("Apertura inclusiva y cierre exclusivo de Catamarca", () => {
   const cierra = Date.parse("2027-03-16T03:00:00Z");
   for (const [hora,estado] of [[abre-1,"pendiente"],[abre,"abierta"],[cierra-1,"abierta"],[cierra,"cerrada"]])
     assert.equal(convocatoria(hora,config).estado,estado);
+  assert.equal(convocatoria(abre-1,config).proximoCambio,abre);
+  assert.equal(convocatoria(abre,config).proximoCambio,cierra);
+  assert.equal(convocatoria(cierra,config).proximoCambio,null);
+  assert.equal(convocatoria(abre,{...config,RECEPCION_HASTA:""}).proximoCambio,null);
   assert.equal(convocatoria(abre,config).ultimo,"2027-03-15");
   for (const clave of Object.keys(config))
     assert.equal(convocatoria(abre,{...config,[clave]:""}).estado,"pendiente");

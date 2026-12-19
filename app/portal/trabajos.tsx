@@ -8,6 +8,7 @@ import {
 import { areas, fechaLarga, presentacion } from "../jornadas";
 import { Plantilla } from "../plantilla";
 import { limite, zona, type convocatoria } from "../convocatoria";
+import { useConvocatoria } from "../use-convocatoria";
 
 type Trabajo = {
   id: string;
@@ -63,12 +64,18 @@ function GuiaResumen() {
   </div>;
 }
 
-function Formulario({ volver, confirmar }: { volver: () => void; confirmar: (t: Trabajo) => void }) {
+function Formulario({ volver, confirmar, plazo }: {
+  volver: () => void;
+  confirmar: (t: Trabajo) => void;
+  plazo: Datos["convocatoria"];
+}) {
+  const abierta = plazo.estado === "abierta";
   const intento = useRef("");
   const [ocupado, esperar] = useState(false);
   const [error, informar] = useState("");
   async function enviar(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!abierta) return;
     const datos = new FormData(event.currentTarget);
     const archivo = datos.get("documento");
     if (!(archivo instanceof File) || !archivo.size || archivo.size > limite || !/\.(pdf|docx)$/i.test(archivo.name))
@@ -96,6 +103,7 @@ function Formulario({ volver, confirmar }: { volver: () => void; confirmar: (t: 
       <ArrowLeft size={18} /> Mis resúmenes
     </button>
     <h2>Nuevo resumen</h2>
+    {!abierta && <p role="alert">{plazo.mensaje}</p>}
     <GuiaResumen />
     <fieldset className="campos" disabled={ocupado}>
       <label>Título del trabajo<input required name="titulo" maxLength={500} /></label>
@@ -112,7 +120,7 @@ function Formulario({ volver, confirmar }: { volver: () => void; confirmar: (t: 
       <small id="nombre-archivo">Nombrá el archivo con el área temática y el apellido del primer autor. Por ejemplo, «Hidrometalurgia y pirometalurgia. Gómez.docx». Si enviás varios trabajos en la misma área, numeralos (Gómez-1, Gómez-2).</small>
       <small id="formatos">Un archivo PDF o DOCX de hasta 10 MiB. Una vez enviado, no podrás modificarlo ni eliminarlo.</small>
       {error && <p role="alert">{error}</p>}
-      <button className="btn primary"><Upload size={19} />{ocupado ? "Enviando…" : "Enviar resumen"}</button>
+      <button className="btn primary" disabled={!abierta}><Upload size={19} />{ocupado ? "Enviando…" : "Enviar resumen"}</button>
     </fieldset>
   </form>;
 }
@@ -141,6 +149,7 @@ export function Trabajos() {
   const [error, fallar] = useState(false);
   const [vista, mostrar] = useState<"lista" | "nuevo" | Trabajo>("lista");
   const [revision, consultar] = useState(0);
+  const plazo = useConvocatoria(datos?.convocatoria);
 
   useEffect(() => {
     const control = new AbortController();
@@ -166,21 +175,21 @@ export function Trabajos() {
     mostrar("lista");
     consultar(n => n + 1);
   }
-  if (vista === "nuevo") return <Formulario volver={volver} confirmar={mostrar} />;
-  if (vista !== "lista") return <Comprobante trabajo={vista} volver={volver} />;
   if (error) return <div className="panel">
     <p role="alert">No pudimos consultar tus resúmenes.</p>
     <button className="btn primary" onClick={volver}>Reintentar</button>
   </div>;
-  if (!datos) return <p role="status">Consultando entregas…</p>;
-  const { trabajos, convocatoria: plazo } = datos;
+  if (!datos || !plazo) return <p role="status">Consultando entregas…</p>;
+  if (vista === "nuevo") return <Formulario volver={volver} confirmar={mostrar} plazo={plazo} />;
+  if (vista !== "lista") return <Comprobante trabajo={vista} volver={volver} />;
+  const { trabajos } = datos;
   return <section className="panel">
     <div className="encabezado">
       <h2>Mis resúmenes</h2>
       {plazo.estado === "abierta" &&
         <button className="btn primary" onClick={() => mostrar("nuevo")}><Plus size={19} /> Nuevo resumen</button>}
     </div>
-    <p>{plazo.mensaje} Del {fechaLarga(plazo.primero)} al {fechaLarga(plazo.ultimo)} inclusive, en hora de Catamarca.</p>
+    <p role="status">{plazo.mensaje} Del {fechaLarga(plazo.primero)} al {fechaLarga(plazo.ultimo)} inclusive, en hora de Catamarca.</p>
     <GuiaResumen />
     {!trabajos.length && <div className="vacio"><FileText /> Todavía no presentaste resúmenes.</div>}
     {trabajos.map(t => <article className="trabajo" key={t.id}>

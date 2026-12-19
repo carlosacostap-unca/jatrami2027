@@ -22,6 +22,8 @@ export function convocatoria(ahora = Date.now(), env = process.env) {
     : ahora >= desde && env.RECEPCION === "abierta" ? "abierta" : "pendiente";
   return {
     estado, mensaje: mensajes[estado],
+    ahora,
+    proximoCambio: !valido || ahora >= hasta ? null : ahora < desde ? desde : hasta,
     primero: valido ? dia.format(desde) : "2026-12-21",
     ultimo: valido ? dia.format(hasta - 1) : "2027-03-15",
   };

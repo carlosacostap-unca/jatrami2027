@@ -6,6 +6,72 @@ import { chromium } from "playwright-core";
 import { instancia, puertoLibre } from "./instancia.mjs";
 import { sitio } from "./sitio.mjs";
 import { formulario, archivos } from "./documentos.mjs";
+import { convocatoria } from "../app/convocatoria.ts";
+
+test("La portada, la circular y el portal se actualizan sin recargar al abrir y cerrar", async t => {
+  const pb = await instancia(t);
+  const config = {
+    RECEPCION:"abierta", RECEPCION_DESDE:"2099-12-21T00:00:00-03:00",
+    RECEPCION_HASTA:"2100-03-16T00:00:00-03:00",
+  };
+  const {url,cuenta,solicitar} = await sitio(t,pb,config);
+  const env = {...config,APP_ORIGIN:url,POCKETBASE_URL:pb.url};
+  const abre = Date.parse(config.RECEPCION_DESDE), cierra = Date.parse(config.RECEPCION_HASTA);
+  const estado = await solicitar("/api/convocatoria");
+  assert.match(estado.headers.get("cache-control"),/no-store/);
+  const inicial = await estado.json();
+  assert.deepEqual(inicial,convocatoria(inicial.ahora,env));
+  assert.equal(inicial.proximoCambio,abre);
+
+  const {cookie} = await cuenta("Ana");
+  const navegador = await chromium.launch({channel:"chrome"});
+  t.after(() => navegador.close());
+  for (const ruta of ["/","/circular","/portal"]) {
+    const pagina = await navegador.newPage({timezoneId:"Asia/Tokyo"});
+    pagina.setDefaultTimeout(6000);
+    const portal = ruta === "/portal";
+    if (portal) {
+      const [name,value] = cookie.split("=");
+      await pagina.context().addCookies([{name,value,url,httpOnly:true}]);
+    }
+    let navegaciones = 0;
+    pagina.on("request",r => { if (r.isNavigationRequest()) navegaciones++; });
+    // Simular las dos medianoches sin tocar el reloj del servidor ni la sesión.
+    let ahora = abre - 1000;
+    await pagina.route("**/api/convocatoria",r => r.fulfill({json:convocatoria(ahora,env)}));
+    await pagina.clock.install();
+    const sincronizada = pagina.waitForResponse(url+"/api/convocatoria");
+    await pagina.goto(url+ruta);
+    await sincronizada;
+    await pagina.getByText(/La carga de resúmenes aún no está habilitada/).waitFor();
+    ahora = abre;
+    await pagina.clock.fastForward(1000);
+    await pagina.getByText(/La recepción de resúmenes está abierta/).waitFor();
+    const acceso = pagina.getByRole(portal ? "button" : "link",{
+      name:portal ? "Nuevo resumen" : "Ingresar para presentar un resumen", exact:true,
+    });
+    await acceso.waitFor();
+    if (portal) {
+      await acceso.click();
+      await pagina.getByLabel("Título del trabajo").fill("Recuperación de cobre");
+    }
+    // Una pestaña suspendida se vuelve a mostrar un segundo antes del cierre.
+    ahora = cierra - 1000;
+    const reanudada = pagina.waitForResponse(url+"/api/convocatoria");
+    await pagina.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+    await reanudada;
+    ahora = cierra;
+    await pagina.clock.fastForward(1000);
+    await pagina.getByText(/La recepción de resúmenes está cerrada/).waitFor();
+    assert.equal(await acceso.count(),0);
+    if (portal) {
+      assert.equal(await pagina.getByLabel("Título del trabajo").inputValue(),"Recuperación de cobre");
+      assert.ok(await pagina.getByRole("button",{name:"Enviar resumen"}).isDisabled());
+    }
+    assert.equal(navegaciones,1);
+    await pagina.close();
+  }
+});
 
 test("Estado de la convocatoria en portada, circular y calendario", async t => {
   const pb = await instancia(t);
