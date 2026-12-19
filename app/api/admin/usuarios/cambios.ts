@@ -28,20 +28,30 @@ export async function prepararCambio(pb: PocketBase, actor: string) {
     throw new ErrorPortal("Ya no tenés permisos de administración.", 403);
 
   const lote = pb.createBatch();
-  async function confirmar(destinatario: string, anteriores: Rol[], nuevos: Rol[], version: number) {
+  async function confirmar(destinatario: string, anteriores: Rol[], nuevos: Rol[], version: number, controlBaja?: string) {
     const opciones = opcionesAlta();
     lote.collection("cambios_roles").create({
-      secuencia, actor, destinatario, origen: "portal", anteriores, nuevos, version,
+      secuencia, actor, destinatario, origen: controlBaja ? "baja" : "portal", anteriores, nuevos, version,
     }, opciones);
-    lote.collection("users").update(destinatario, { roles: nuevos, versionRoles: version }, opciones);
+    if (controlBaja) {
+      const headers = { ...opciones.headers, "X-Jatrami-Baja": controlBaja };
+      lote.collection("users").delete(destinatario, { ...opciones, headers });
+    } else {
+      lote.collection("users").update(destinatario, { roles: nuevos, versionRoles: version }, opciones);
+    }
     try {
       await lote.send(opciones);
     } catch (e) {
       if (e instanceof ClientResponseError && [400, 403, 404].includes(e.status)) {
-        const { record } = await pb.collection("users").authRefresh();
+        const { record } = await pb.collection("users").authRefresh().catch(error => {
+          if (error instanceof ClientResponseError && [400,401,403,404].includes(error.status))
+            throw new ErrorPortal("Ingresá para continuar.", 401);
+          throw error;
+        });
         if (!record.roles.includes("administrador"))
           throw new ErrorPortal("Ya no tenés permisos de administración.", 403);
         if (await ultimaSecuencia(pb) >= secuencia) throw conflicto();
+        if (controlBaja) throw new ErrorPortal("No se pudo eliminar la cuenta. Volvé a revisar sus datos y resúmenes.", 409);
       }
       throw e;
     }

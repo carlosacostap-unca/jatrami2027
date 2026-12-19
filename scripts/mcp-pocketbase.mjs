@@ -5,7 +5,7 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { esquema, diferencias } from "./esquema-pocketbase.mjs";
 
 const origen = "https://pb-jatrami2027.epixum.com";
-const nombres = ["users", "investigadores", "resumenes", "cambios_roles"];
+const nombres = ["users", "investigadores", "resumenes", "cambios_roles", "impacto_bajas"];
 const server = new McpServer({ name: "pocketbase-jatrami2027", version: "1.0.0" });
 class ErrorSeguro extends Error {}
 
@@ -84,7 +84,7 @@ herramienta("verificar_colecciones", "Compara campos, permisos e índices con la
 herramienta("totales", "Cuenta usuarios, perfiles, resúmenes y cambios de roles sin devolver registros ni archivos.", async () => {
   const { consultar } = await conectar();
   const totales = {};
-  for (const nombre of nombres) {
+  for (const nombre of nombres.filter(n=>n!=="impacto_bajas")) {
     const pagina = await consultar("collections/" + nombre + "/records?perPage=1&fields=totalItems").catch(error => {
       if (error instanceof ErrorSeguro && error.message.includes("HTTP 404")) return {totalItems:null};
       throw error;

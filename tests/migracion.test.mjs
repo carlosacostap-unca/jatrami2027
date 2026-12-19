@@ -5,7 +5,47 @@ import { cp,copyFile,mkdir } from "node:fs/promises";
 import PocketBase from "pocketbase";
 import { instancia } from "./instancia.mjs";
 import { esquemaAnterior } from "../scripts/esquema-pocketbase.mjs";
-import { inventario } from "../scripts/operaciones.mjs";
+import { inicializar, inventario } from "../scripts/operaciones.mjs";
+import { migrarBajas } from "../scripts/bajas-pocketbase.mjs";
+
+test("Actualización de bajas por API con historial, proveedor y reversión por fallo",async t=>{
+  const pb=await instancia(t,true);
+  await pb.detener();
+  for(const nombre of ["1797379200_recepcion.js","1797552000_roles.js","1797638400_areas.js","1797724800_altas_admin.js"])
+    await copyFile(join("pb_migrations",nombre),join(pb.migraciones,nombre));
+  await pb.iniciar();
+  const cliente=new PocketBase(pb.url);
+  await cliente.collection("_superusers").authWithPassword("admin@example.org",pb.password);
+  const secreto=crypto.randomUUID();
+  await cliente.collections.update("users",{oauth2:{enabled:true,providers:[
+    {name:"google",clientId:"demo",clientSecret:secreto},
+  ]}});
+  const password=crypto.randomUUID();
+  const a=await cliente.collection("users").create({name:"Admin",verified:true,email:"ana@example.org",
+    roles:["investigador"],password,passwordConfirm:password});
+  await inicializar(cliente,a.id);
+  await cliente.collection("investigadores").create({usuario:a.id});
+  const original=await cliente.collection("cambios_roles").getFullList();
+  const cuenta=await cliente.collection("users").getOne(a.id);
+  const servicio=cliente.collections;
+  const crear=servicio.create.bind(servicio);
+  servicio.create=async()=>{throw Error("Interrupción simulada")};
+  await assert.rejects(migrarBajas(cliente,pb.clave),/Interrupción simulada/);
+  servicio.create=crear;
+  assert.deepEqual(await cliente.collection("cambios_roles").getFullList(),original);
+  assert.equal(await migrarBajas(cliente,pb.clave),1);
+  assert.deepEqual(await cliente.collection("cambios_roles").getFullList(),original);
+  assert.deepEqual(await cliente.collection("users").getOne(a.id),cuenta);
+  assert.deepEqual((await inventario(cliente,"0.36.5",pb.clave)).problemas,[]);
+  assert.equal((await cliente.collection("impacto_bajas").getOne(a.id)).cantidad,0);
+  await pb.detener();
+  const {DatabaseSync}=await import("node:sqlite");
+  const db=new DatabaseSync(join(pb.dir,"datos","data.db"),{readOnly:true});
+  try {
+    const {options}=db.prepare("SELECT options FROM _collections WHERE name='users'").get();
+    assert.equal(JSON.parse(options).oauth2.providers[0].clientSecret,secreto);
+  } finally {db.close();}
+});
 
 for (const conDatos of [false,true]) test("Migración desde API " + (conDatos?"con conciliación":"vacía"),async t=>{
   const pb=await instancia(t,true);
@@ -34,7 +74,7 @@ for (const conDatos of [false,true]) test("Migración desde API " + (conDatos?"c
   const antigua=cuenta.authStore.token;
   await pb.detener();
   await cp(join(pb.dir,"datos"),join(pb.dir,"copia"),{recursive:true});
-  for (const archivo of ["1797552000_roles.js","1797638400_areas.js","1797724800_altas_admin.js"]) {
+  for (const archivo of ["1797552000_roles.js","1797638400_areas.js","1797724800_altas_admin.js","1797811200_bajas.js"]) {
     await copyFile(join("pb_migrations",archivo),join(pb.migraciones,archivo));
   }
   if(conDatos) await assert.rejects(pb.iniciar("copia"),/conciliar identidades/);

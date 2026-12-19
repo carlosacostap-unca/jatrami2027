@@ -30,7 +30,7 @@ export function esquemaAnterior(clave, idCuenta) {
 
 const roles = readFileSync(new URL("../pb_migrations/1797552000_roles.js",import.meta.url),"utf8");
 
-export function esquema(clave, uid, perfilId) {
+export function esquemaAntesDeBajas(clave, uid, perfilId) {
   const modelos = runInNewContext(roles + "\nesquemaRoles(clave,uid,perfilId)",
     { migrate() {}, clave, uid, perfilId }, {timeout:1000});
   const resultado = JSON.parse(JSON.stringify(modelos));
@@ -40,6 +40,23 @@ export function esquema(clave, uid, perfilId) {
   resultado[2].fields.find(c => c.name === "area").values = [...areas];
   resultado[2].indexes = original.indexes;
   return resultado;
+}
+
+const bajas = readFileSync(new URL("../pb_migrations/1797811200_bajas.js",import.meta.url),"utf8");
+
+export function esquema(clave, uid, perfilId) {
+  const modelos = esquemaAntesDeBajas(clave,uid,perfilId);
+  const [cuenta,perfil,entrega,historial] = modelos;
+  const modelo = JSON.parse(JSON.stringify(runInNewContext(bajas+"\nesquemaBajas(admin)",
+    {migrate() {},admin:cuenta.listRule},{timeout:1000})));
+  cuenta.deleteRule = modelo.borrar;
+  perfil.fields.find(f=>f.name==="usuario").cascadeDelete = true;
+  entrega.fields.find(f=>f.name==="investigador").cascadeDelete = true;
+  historial.fields = historial.fields.map(f=>f.name==="destinatario"?modelo.destinatario:f);
+  historial.fields.find(f=>f.name==="origen").values = modelo.origenes;
+  historial.createRule = modelo.crear;
+  modelos.push({...modelo.vista,fields:[],indexes:[]});
+  return modelos;
 }
 
 export function diferencias(actual, esperado) {

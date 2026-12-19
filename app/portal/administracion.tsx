@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowLeft, Mail, Search, UserPlus } from "lucide-react";
+import { ArrowLeft, Mail, Search, Trash2, UserPlus } from "lucide-react";
 import { etiquetas, roles, type Cuenta, type Rol } from "../roles";
 
 const ruta = "/api/admin/usuarios";
@@ -80,12 +80,84 @@ function NuevoUsuario({ cancelar, creado }: {
   </form>;
 }
 
+function EliminarUsuario({ cuenta, volver }: {
+  cuenta: Cuenta;
+  volver: (eliminada: boolean) => void;
+}) {
+  const [cantidad, contar] = useState<number>();
+  const [correo, escribir] = useState("");
+  const [conTrabajos, confirmar] = useState(false);
+  const [error, informar] = useState("");
+  const [ocupado, esperar] = useState(false);
+  const url = ruta + "/" + cuenta.id;
+
+  useEffect(() => {
+    const control = new AbortController();
+    fetch(url, { cache: "no-store", signal: control.signal }).then(async r => {
+      if ([401,403].includes(r.status)) return location.replace("/portal");
+      const datos = await r.json();
+      if (control.signal.aborted) return;
+      if (!r.ok) return informar(datos.error);
+      if (datos.version !== cuenta.version) return informar("Los roles cambiaron. Volvé a consultar la cuenta.");
+      contar(datos.cantidad);
+    }).catch(() => { if (!control.signal.aborted) informar("No se pudieron comprobar los resúmenes de la cuenta."); });
+    return () => control.abort();
+  }, [url, cuenta.version]);
+
+  const listo = cantidad !== undefined && (!cantidad || conTrabajos) &&
+    correo.trim().toLowerCase() === cuenta.email.toLowerCase() && !ocupado && !error;
+
+  async function eliminar() {
+    if (!listo) return;
+    esperar(true);
+    try {
+      const r = await fetch(url, {
+        method: "DELETE", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: correo.trim(), version: cuenta.version, cantidad, eliminarResumenes: conTrabajos }),
+      });
+      if ([401,403].includes(r.status)) return location.replace("/portal");
+      if (!r.ok) return informar((await r.json()).error);
+      volver(true);
+    } catch { informar("No se pudo confirmar la eliminación. Revisá el directorio antes de reintentar."); }
+    finally { esperar(false); }
+  }
+
+  return <section className="panel administracion baja">
+    <h2>Eliminar usuario</h2>
+    <div><h3>{cuenta.nombre}</h3><p>{cuenta.email}</p><small>{nombres(cuenta.roles)}</small></div>
+    <p>Se eliminarán definitivamente la cuenta y su perfil de investigador, si existe.
+      Se conservará el historial de roles por identificador.</p>
+    {error ? <p role="alert">{error}</p> : cantidad === undefined ? <p role="status">Comprobando resúmenes…</p> : <>
+      {cantidad > 0 ? <div className="seleccion advertencia">
+        <strong>{cantidad === 1 ? "1 resumen presentado" : cantidad + " resúmenes presentados"}</strong>
+        <label><input type="checkbox" checked={conTrabajos} disabled={ocupado}
+          onChange={e => confirmar(e.target.checked)} />
+          <span>Confirmo que también quiero eliminar los resúmenes y sus archivos.</span>
+        </label>
+      </div> : <p>Esta cuenta no tiene resúmenes presentados.</p>}
+      <label>Escribí el correo de la cuenta para confirmar
+        <input type="email" autoComplete="off" spellCheck={false} value={correo} maxLength={180}
+          disabled={ocupado} onChange={e => escribir(e.target.value)} />
+      </label>
+    </>}
+    <div className="encabezado">
+      <button className="text-link" disabled={ocupado} onClick={() => volver(false)}>
+        <ArrowLeft size={18} /> {error ? "Volver al directorio" : "Cancelar"}
+      </button>
+      <button className="btn peligro" disabled={!listo} onClick={eliminar}>
+        <Trash2 size={18} /> {ocupado ? "Eliminando…" : "Eliminar definitivamente"}
+      </button>
+    </div>
+  </section>;
+}
+
 export function Administracion({ actor }: { actor: string }) {
   const [consulta, buscar] = useState({ q: "", pagina: 1 });
   const [resultado, recibir] = useState<Pagina>();
   const [cuenta, editar] = useState<Cuenta>();
   const [alta, crear] = useState(false);
   const [destino, invitar] = useState<Cuenta>();
+  const [baja, prepararBaja] = useState<Cuenta>();
   const [seleccion, elegir] = useState<Rol[]>([]);
   const [revisando, revisar] = useState(false);
   const [ocupado, esperar] = useState(false);
@@ -140,6 +212,12 @@ export function Administracion({ actor }: { actor: string }) {
     finally { esperar(false); }
   }
 
+  if (baja) return <EliminarUsuario cuenta={baja} volver={eliminada => {
+    prepararBaja(undefined);
+    const retroceder = eliminada && resultado?.cuentas.length === 1 && consulta.pagina > 1;
+    consultar(consulta.q, retroceder ? consulta.pagina - 1 : consulta.pagina);
+    if (eliminada) avisar("Cuenta eliminada correctamente (" + baja.email + ").");
+  }} />;
   if (alta) return <NuevoUsuario cancelar={() => crear(false)} creado={(email, invitacion) => {
     crear(false);
     consultar(email, 1);
@@ -197,6 +275,9 @@ export function Administracion({ actor }: { actor: string }) {
             <Mail size={17} /> Enviar invitación
           </button>}
           <button className="text-link" onClick={() => seleccionar(c)}>Editar roles</button>
+          {c.id !== actor && <button className="text-link peligro" onClick={() => prepararBaja(c)}>
+            <Trash2 size={17} /> Eliminar usuario
+          </button>}
         </div>
       </article>)}
       {resultado && resultado.paginas > 1 && <div className="encabezado">

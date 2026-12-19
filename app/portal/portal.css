@@ -74,6 +74,12 @@
 .administracion .trabajo .encabezado { gap: 8px 20px; }
 .administracion .trabajo p { font-size: 14px; font-weight: 600; margin-top: 6px; color: var(--rust); }
 .administracion .trabajo .text-link { min-height: 42px; }
+.administracion .text-link.peligro { color: #a12620; }
+.administracion .btn.peligro { color: white; background: #ab2821; }
+.administracion .btn.peligro:enabled:hover { background: #861b16; }
+.baja .advertencia { display: grid; padding: 16px; background: #fff3f1; color: #851f19; border-radius: 8px; }
+.baja .advertencia label { flex-wrap: nowrap; border-color: #d9aba6; background: white; }
+.baja .advertencia input { flex-shrink: 0; }
 .portal .seleccion { gap: 8px; }
 .seleccion legend { margin-bottom: 12px; }
 .seleccion label { padding: 13px; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }

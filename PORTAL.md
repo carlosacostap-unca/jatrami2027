@@ -27,6 +27,18 @@ En **Administración → Nuevo usuario** se ingresa el nombre completo y el corr
 
 Next.js envía la actualización y su auditoría en una [operación por lotes de PocketBase](https://pocketbase.io/docs/api-records/). Si la secuencia global o la versión individual ya se usaron, se rechaza la operación completa. Ante un conflicto, volver a abrir la cuenta y revisar los cambios. No editar roles directamente desde el tablero de PocketBase. Una edición manual evitaría este control. Conservar `cambios_roles` íntegro. El portal funciona sin `pb_hooks`.
 
+### Eliminación de usuarios
+
+En **Administración**, buscá la cuenta y elegí **Eliminar usuario**. Revisá el nombre, el correo, los roles y la cantidad de resúmenes. Escribí el correo para habilitar **Eliminar definitivamente**. Si hay trabajos, también debés marcar la confirmación de eliminación de resúmenes y archivos. Para suspender el acceso y conservar los datos, usá **Editar roles**. Cada administrador puede eliminar otras cuentas, incluida la de otro administrador. No puede eliminar la propia.
+
+La baja elimina la cuenta del portal, su perfil si existe y todos los resúmenes y archivos asociados. Los vínculos de acceso de esa cuenta se eliminan en PocketBase. La cuenta externa de Google sigue existiendo y se puede volver a registrar como una cuenta nueva. El panel no permite deshacer la baja. Las copias de seguridad anteriores conservan sus datos hasta que se retiren.
+
+La operación usa la misma secuencia transaccional que los cambios de roles. La vista privada `impacto_bajas` permite comprobar la cantidad de entregas sin dar acceso a los documentos. PocketBase vuelve a comprobar la versión y la cantidad en el momento de eliminar. Si cambian, revisá la cuenta otra vez. El evento `baja` y el historial anterior se conservan en `cambios_roles` por identificador, sin copiar nombres ni correos. No eliminar usuarios o perfiles directamente desde el tablero de PocketBase. Las relaciones en cascada también se aplican allí y se omitirían las confirmaciones del portal.
+
+Antes de publicar esta versión, respaldar PocketBase. Para instalaciones con las migraciones previas aplicadas, ejecutar solo `1797811200_bajas.js`. En instalaciones gestionadas mediante API, la alternativa es `migrarBajas(pb, clave)` de `scripts/bajas-pocketbase.mjs`, con el cliente administrativo local y la clave del portal. Usar un solo método. La migración por API suspende las escrituras de auditoría mientras convierte la relación a texto y comprueba el historial antes de retirar la relación original. Verificar el inventario, los recuentos y la configuración del proveedor después del cambio. No se necesitan variables adicionales en Dokploy.
+
+El 19/12/2026 se aplicó la migración de bajas al VPS de JATRAMI por API con el respaldo previo `jatrami-antes-panel-bajas-20261219132324.zip`. Se verificaron el inventario y los registros de la cuenta administradora, el perfil y la auditoría. No volver a ejecutar esa migración en el VPS.
+
 ### Invitaciones
 
 La persona puede ingresar con Google usando el mismo correo. Si se marca **Enviar invitación por correo**, después de crear la cuenta el portal solicita a PocketBase un enlace para elegir contraseña. El administrador no recibe contraseñas ni enlaces. El directorio permite solicitar otro envío a una cuenta sin verificar. Esperar al menos dos minutos entre solicitudes para una misma cuenta. Una solicitud aceptada por PocketBase no garantiza la entrega del correo.
