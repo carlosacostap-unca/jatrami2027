@@ -3,9 +3,13 @@ import assert from "node:assert/strict";
 import PocketBase from "pocketbase";
 import { chromium } from "playwright-core";
 import { join } from "node:path";
+import { createServer } from "node:net";
+import { once } from "node:events";
+import { setTimeout as pausa } from "node:timers/promises";
 import { instancia } from "./instancia.mjs";
 import { sitio } from "./sitio.mjs";
 import { inicializar } from "../scripts/operaciones.mjs";
+import { plantillaAcceso } from "../scripts/plantilla-acceso.mjs";
 import { archivos } from "./documentos.mjs";
 import { areas } from "../app/jornadas.ts";
 
@@ -41,7 +45,7 @@ test("Panel, perfiles y revocaciones simultáneas con una única auditoría",asy
   assert.equal((await cambiar(b,b,[adminRol])).status,403);
   const buscar=await solicitar(ruta+"?q="+encodeURIComponent(b.alta.email),a.cookie);
   const pagina=await buscar.json();
-  assert.deepEqual(pagina.cuentas,[{id:b.id,nombre:"Beto",roles:[inv],email:b.alta.email,version:0}]);
+  assert.deepEqual(pagina.cuentas,[{id:b.id,nombre:"Beto",roles:[inv],email:b.alta.email,version:0,verificada:false}]);
   assert.equal((await cambiar(a,a,[],1)).status,409);
   assert.equal((await cambiar(a,b,["raiz"])).status,400);
   assert.equal((await cambiar(a,b,[inv])).status,200);
@@ -106,6 +110,145 @@ test("Panel, perfiles y revocaciones simultáneas con una única auditoría",asy
   assert.ok(!(await cambiar(vigente,c,[inv],3)).ok);
   assert.deepEqual(await ver(c),[inv,eva]);
   assert.equal((await historial.getFullList()).length,6);
+});
+
+test("Alta administrativa atómica, exclusiva de administradores y sin duplicar cuentas",async t=>{
+  const {admin,alta,solicitar}=await preparar(t);
+  const a=await alta("Ana"), b=await alta("Beto");
+  const ruta="/api/admin/usuarios";
+  const usuarios=admin.collection("users");
+  await usuarios.update(a.id,{verified:true});
+  await inicializar(admin,a.id);
+  const datos={nombre:"Prueba",email:"Alta@example.org",roles:["evaluador","administrador"],invitar:false};
+  const crear=(cambios={})=>solicitar(ruta,a.cookie,{...datos,...cambios});
+  assert.equal((await solicitar(ruta,"",datos)).status,401);
+  assert.equal((await solicitar(ruta,b.cookie,datos)).status,403);
+  for (const campos of [{roles:[]},{roles:["admin"]},{roles:["evaluador","evaluador"]},
+    {email:"x"},{nombre:" "},{verified:true},{password:"privada"},{invitar:"no"}])
+    assert.equal((await crear(campos)).status,400);
+  const regla=(await admin.collections.getOne("cambios_roles")).createRule;
+  await admin.collections.update("cambios_roles",{createRule:null});
+  assert.ok(!(await crear()).ok);
+  assert.equal((await usuarios.getFullList()).length,2);
+  await admin.collections.update("cambios_roles",{createRule:regla});
+  const r=await crear();
+  const cuenta=await r.json();
+  assert.equal(r.status,201,cuenta.error);
+  assert.equal(r.headers.get("set-cookie"),null);
+  const actual=await usuarios.getOne(cuenta.id);
+  assert.deepEqual(actual.roles,datos.roles);
+  assert.equal(actual.verified,false);
+  assert.equal(actual.email,"alta@example.org");
+  assert.equal(actual.versionRoles,1);
+  assert.equal((await crear({email:actual.email,roles:["investigador"]})).status,409);
+  assert.deepEqual((await usuarios.getOne(cuenta.id)).roles,datos.roles);
+  const cambios=await admin.collection("cambios_roles").getFullList({sort:"secuencia"});
+  assert.equal(cambios.length,2);
+  assert.equal(cambios[1].actor,a.id);
+  assert.equal(cambios[1].destinatario,actual.id);
+  assert.deepEqual(cambios[1].anteriores,[]);
+  assert.deepEqual(cambios[1].nuevos,datos.roles);
+  assert.equal((await solicitar(ruta+"/"+actual.id+"/invitacion",b.cookie,{})).status,403);
+  assert.equal((await solicitar(ruta+"/"+a.id+"/invitacion",a.cookie,{})).status,409);
+  assert.equal((await solicitar("/api/sesion",a.cookie)).status,200);
+});
+
+test("El panel crea e invita, y el destinatario elige su contraseña una sola vez",async t=>{
+  const {admin,alta,url,solicitar}=await preparar(t);
+  const a=await alta("Organización");
+  await admin.collection("users").update(a.id,{verified:true});
+  await inicializar(admin,a.id);
+  const mensajes=[];
+  // Buzón de prueba en loopback. No se reenvía ningún mensaje al exterior.
+  const smtp=createServer(socket=>{
+    socket.setEncoding("utf8");
+    socket.write("220 localhost ESMTP\r\n");
+    let buffer="", mensaje=null;
+    socket.on("data",trozo=>{
+      buffer+=trozo;
+      while(buffer.includes("\r\n")){
+        const i=buffer.indexOf("\r\n"), linea=buffer.slice(0,i);
+        buffer=buffer.slice(i+2);
+        if(mensaje!==null){
+          if(linea!=="."){mensaje+=linea+"\n";continue;}
+          mensajes.push(mensaje);
+          mensaje=null;
+        }else if(linea==="DATA"){mensaje="";socket.write("354 Continue\r\n");continue;}
+        else if(linea==="QUIT"){socket.end("221 Bye\r\n");return;}
+        socket.write("250 OK\r\n");
+      }
+    });
+  }).listen(0,"127.0.0.1");
+  t.after(()=>smtp.close());
+  await once(smtp,"listening");
+  await admin.settings.update({smtp:{enabled:true,host:"127.0.0.1",port:smtp.address().port,tls:false},
+    meta:{appURL:url,senderAddress:"portal@example.org"}});
+  await admin.collections.update("users",{resetPasswordTemplate:plantillaAcceso});
+  const navegador=await chromium.launch({channel:"chrome"});
+  t.after(()=>navegador.close());
+  const page=await navegador.newPage({viewport:{width:375,height:812}});
+  page.setDefaultTimeout(6000);
+  const boton=nombre=>page.getByRole("button",{name:nombre,exact:true});
+  const campo=nombre=>page.getByLabel(nombre,{exact:true});
+  const email="invitada@example.org";
+  await page.goto(url+"/portal");
+  await campo("Correo electrónico").fill(a.alta.email);
+  await campo("Contraseña").fill(a.alta.password);
+  await boton("Ingresar").click();
+  await boton("Administración").click();
+  await boton("Nuevo usuario").click();
+  await campo("Nombre completo").fill("María Ejemplo");
+  await campo("Correo electrónico").fill(email);
+  assert.ok(await campo("Investigador").isChecked());
+  await campo("Investigador").uncheck();
+  await campo("Evaluador").check();
+  assert.ok(await campo("Enviar invitación por correo").isChecked());
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),375);
+  await boton("Revisar alta").click();
+  await boton("Volver a editar").click();
+  assert.equal(await campo("Correo electrónico").inputValue(),email);
+  await boton("Revisar alta").click();
+  await boton("Crear usuario").click();
+  await page.getByText(/Usuario creado/).waitFor();
+  for(let i=0;i<50&&!mensajes.length;i++)await pausa(100);
+  assert.equal(mensajes.length,1);
+  // PocketBase omite los reenvíos en los primeros dos minutos. Probar la
+  // acción del directorio con una cuenta que todavía no recibió un enlace.
+  await boton("Nuevo usuario").click();
+  await campo("Nombre completo").fill("Otra persona");
+  await campo("Correo electrónico").fill("otra@example.org");
+  await campo("Enviar invitación por correo").uncheck();
+  await boton("Revisar alta").click();
+  await boton("Crear usuario").click();
+  await page.getByText(/Usuario creado/).waitFor();
+  await boton("Enviar invitación").click();
+  await boton("Confirmar envío").click();
+  await page.getByText(/Se solicitó el envío/).waitFor();
+  for(let i=0;i<50&&mensajes.length<2;i++)await pausa(100);
+  assert.equal(mensajes.length,2);
+  const contenido=mensajes[0].replace(/=\n/g,"").replaceAll("=3D","=");
+  const enlace=contenido.match(/href="(http:\/\/127\.0\.0\.1:\d+\/portal\/clave#[^"]+)"/)?.[1];
+  assert.ok(enlace?.startsWith(url+"/"));
+  const invitada=await navegador.newPage();
+  invitada.setDefaultTimeout(6000);
+  await invitada.goto(enlace);
+  await invitada.waitForFunction(()=>location.hash==="");
+  const password=crypto.randomUUID();
+  await invitada.getByLabel("Nueva contraseña").fill(password);
+  await invitada.getByLabel("Confirmar contraseña").fill(password);
+  await invitada.getByRole("button",{name:"Guardar contraseña"}).click();
+  await invitada.getByText(/Contraseña guardada/).or(invitada.locator("form [role=alert]")).waitFor();
+  assert.deepEqual(await invitada.locator("form [role=alert]").allTextContents(),[]);
+  assert.ok(!invitada.url().includes("#"));
+  const login=await solicitar("/api/sesion","",{email,password});
+  assert.equal(login.status,200);
+  const cookie=login.headers.get("set-cookie").split(";")[0];
+  const cuenta=await (await solicitar("/api/sesion",cookie)).json();
+  assert.deepEqual(cuenta.roles,["evaluador"]);
+  assert.equal((await solicitar("/api/admin/usuarios",cookie,{})).status,403);
+  const token=enlace.split(/[#/]/).at(-1);
+  assert.equal((await solicitar("/api/clave","",{token,password,passwordConfirm:password})).status,400);
+  assert.equal((await solicitar("/api/admin/usuarios/"+cuenta.id+"/invitacion",a.cookie,{})).status,409);
 });
 
 test("Perfil opcional, administración móvil y ocho combinaciones de roles",async t=>{

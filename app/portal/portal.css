@@ -70,7 +70,8 @@
 .secciones [aria-current=page] { background: #122d49; color: white; }
 .portal .busqueda input { flex: 1 1 220px; min-width: 0; margin: 0; }
 .portal .administracion { overflow-wrap: anywhere; }
-.portal .administracion .trabajo > div { flex: 1 1 250px; }
+.portal .administracion .trabajo > div:first-child { flex: 1 1 250px; }
+.administracion .trabajo .encabezado { gap: 8px 20px; }
 .administracion .trabajo p { font-size: 14px; font-weight: 600; margin-top: 6px; color: var(--rust); }
 .administracion .trabajo .text-link { min-height: 42px; }
 .portal .seleccion { gap: 8px; }

@@ -137,14 +137,24 @@ export async function cuerpo(req: NextRequest, max: number) {
   });
 }
 
+// Solo se aplica al crear la cuenta. Un nuevo ingreso conserva los roles vigentes.
+export function altaPublica() {
+  return { emailVisibility: true, roles: ["investigador"] };
+}
+
+export function normalizarCorreo(valor: string) {
+  const email = valor.trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new ErrorPortal("Ingresá un correo válido.");
+  return email;
+}
+
 export async function cuenta(req: NextRequest, registro: boolean) {
   const datos = await (await cuerpo(req, 8192)).json().catch(() => null);
   const campos = registro ? ["nombre","email","password","passwordConfirm"] : ["email","password"];
   if (!datos || campos.some(k => typeof datos[k] !== "string") ||
       Object.keys(datos).some(k => !campos.includes(k))) throw new ErrorPortal("Revisá los campos de la cuenta.");
-  const email = datos.email.trim().toLowerCase();
+  const email = normalizarCorreo(datos.email);
   const { password, passwordConfirm } = datos;
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new ErrorPortal("Ingresá un correo válido.");
   const pb = cliente();
   const cuentas = pb.collection("users");
   if (registro) {
@@ -153,7 +163,7 @@ export async function cuenta(req: NextRequest, registro: boolean) {
     if (password.length < 8) throw new ErrorPortal("Usá una contraseña de al menos 8 caracteres.");
     if (password !== passwordConfirm) throw new ErrorPortal("Las contraseñas no coinciden.");
     try {
-      await cuentas.create({ name: nombre, emailVisibility: true, roles: ["investigador"], email, password, passwordConfirm }, opcionesAlta());
+      await cuentas.create({ ...altaPublica(), name: nombre, email, password, passwordConfirm }, opcionesAlta());
     } catch (e) {
       if (e instanceof ClientResponseError && e.status === 400) {
         if (e.response.data?.email?.code === "validation_not_unique")

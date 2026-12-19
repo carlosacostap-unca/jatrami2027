@@ -8,6 +8,7 @@ import { chromium } from "playwright-core";
 import PocketBase from "pocketbase";
 import { instancia } from "./instancia.mjs";
 import { sitio } from "./sitio.mjs";
+import { inicializar } from "../scripts/operaciones.mjs";
 
 test("Google crea un investigador y permite volver a ingresar con la misma cuenta", async t => {
   const pb = await instancia(t);
@@ -36,7 +37,7 @@ test("Google crea un investigador y permite volver a ingresar con la misma cuent
   const password = pb.password;
   const admin = new PocketBase(pb.url);
   await admin.collection("_superusers").authWithPassword("admin@example.org",password);
-  const { url, solicitar } = await sitio(t,pb,{ POCKETBASE_PUBLIC_URL:pb.url });
+  const { url, solicitar, cuenta } = await sitio(t,pb,{ POCKETBASE_PUBLIC_URL:pb.url });
   const ruta = "/api/sesion/google";
   const state = crypto.randomUUID();
   assert.equal((await solicitar(ruta,"",{state})).status,503);
@@ -48,6 +49,8 @@ test("Google crea un investigador y permite volver a ingresar con la misma cuent
   const inicio = await solicitar(ruta,"",{state});
   assert.equal(inicio.status,200);
   const cookie = inicio.headers.get("set-cookie");
+  assert.equal((await solicitar(ruta,"",{state,roles:["administrador"]})).status,400);
+  assert.equal((await solicitar(ruta,cookie.split(";")[0],{state,code:"ajeno",roles:["evaluador"]},"PUT")).status,400);
   assert.match(cookie,/HttpOnly/);
   assert.match(cookie,/SameSite=strict/i);
   assert.equal((await solicitar(ruta,cookie.split(";")[0],{state:crypto.randomUUID(),code:"ajeno"},"PUT")).status,400);
@@ -121,19 +124,24 @@ test("Google crea un investigador y permite volver a ingresar con la misma cuent
   assert.equal(fichas.length,1);
   assert.equal(fichas[0].usuario,cuentas[0].id);
 
-  // Una cuenta creada por correo conserva su id y sus relaciones al vincularse.
+  // La persona invitada por el administrador conserva su cuenta y sus roles al vincular Google.
+  const organizacion = await cuenta("Organización");
+  const {id} = await (await solicitar("/api/sesion",organizacion.cookie)).json();
+  await admin.collection("users").update(id,{verified:true});
+  await inicializar(admin,id);
   perfil.sub = "id-google-existente";
   perfil.email = "existente@example.org";
-  const clave = crypto.randomUUID();
-  const previa = await admin.collection("users").create({
-    name:"Investigador previo", roles:["evaluador"], email:perfil.email, password:clave, passwordConfirm:clave,
+  const alta = await solicitar("/api/admin/usuarios",organizacion.cookie,{
+    nombre:"Evaluadora invitada", roles:["evaluador"], email:perfil.email, invitar:false,
   });
+  assert.equal(alta.status,201);
+  const previa = await alta.json();
   await acceso.click();
-  await pagina.getByText(previa.name,{exact:true}).waitFor();
+  await pagina.getByText("Evaluadora invitada",{exact:true}).waitFor();
   const vinculada = await admin.collection("users").getOne(previa.id);
   assert.equal(vinculada.email,perfil.email);
   assert.ok(vinculada.verified);
-  assert.equal((await admin.collection("users").getFullList()).length,2);
+  assert.equal((await admin.collection("users").getFullList()).length,3);
   assert.equal(canjes,3);
   assert.deepEqual(vinculada.roles,["evaluador"]);
   await boton("Cerrar sesión").click();
@@ -143,7 +151,7 @@ test("Google crea un investigador y permite volver a ingresar con la misma cuent
   perfil.email_verified=false;
   await acceso.click();
   await pagina.getByRole("alert").waitFor();
-  assert.equal((await admin.collection("users").getFullList()).length,2);
+  assert.equal((await admin.collection("users").getFullList()).length,3);
   assert.equal((await admin.collection("_externalAuths").getFullList()).length,2);
   assert.ok(!(await contexto.cookies(url)).some(c=>c.name==="jatrami_sesion"));
   const fallo=await solicitar(ruta,cookie.split(";")[0],{state,code:"codigo-invalido"},"PUT");

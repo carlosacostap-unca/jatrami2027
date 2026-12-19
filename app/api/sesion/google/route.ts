@@ -1,6 +1,6 @@
 import { ClientResponseError } from "pocketbase";
 import { type NextRequest, type NextResponse } from "next/server";
-import { cliente, cuerpo, endpoint, ErrorPortal, opcionesAlta, respuesta, sesion } from "../../servicio";
+import { altaPublica, cliente, cuerpo, endpoint, ErrorPortal, opcionesAlta, respuesta, sesion } from "../../servicio";
 
 function origenPublico() {
   const url = new URL(process.env.POCKETBASE_PUBLIC_URL || process.env.POCKETBASE_URL || "");
@@ -22,7 +22,9 @@ function intento(r: NextResponse, valor = "") {
 
 async function parametros(req: NextRequest) {
   const datos = await (await cuerpo(req, 8192)).json().catch(() => null);
-  if (typeof datos?.state !== "string" || !/^[a-zA-Z0-9_-]{20,128}$/.test(datos.state))
+  const campos = req.method === "PUT" ? ["state", "code"] : ["state"];
+  if (typeof datos?.state !== "string" || !/^[a-zA-Z0-9_-]{20,128}$/.test(datos.state) ||
+      Object.keys(datos).some(k => !campos.includes(k)))
     throw new ErrorPortal("La solicitud de Google no es válida.");
   return datos;
 }
@@ -54,7 +56,7 @@ export const PUT = endpoint(async req => {
   try {
     // Solo se acepta el código. PocketBase obtiene el nombre y el correo de Google.
     const { token, record, meta } = await cliente().collection("users").authWithOAuth2Code(
-      "google", code, verificador, retorno(), { emailVisibility: true, roles: ["investigador"] }, opcionesAlta(),
+      "google", code, verificador, retorno(), altaPublica(), opcionesAlta(),
     );
     if (!record.verified || !record.email || meta?.rawUser?.email_verified !== true)
       return intento(respuesta({ error: "Google debe verificar tu correo para continuar." }, 400));

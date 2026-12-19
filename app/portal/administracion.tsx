@@ -1,15 +1,91 @@
 import { useEffect, useState } from "react";
-import { ArrowLeft, Search } from "lucide-react";
+import { ArrowLeft, Mail, Search, UserPlus } from "lucide-react";
 import { etiquetas, roles, type Cuenta, type Rol } from "../roles";
 
 const ruta = "/api/admin/usuarios";
 const nombres = (lista: Rol[]) => lista.map(r => etiquetas[r]).join(", ") || "Sin roles";
 type Pagina = { cuentas: Cuenta[]; paginas: number };
+const correoSolicitado = "Se solicitó el envío del enlace para elegir la contraseña. Esperá dos minutos antes de reenviarlo.";
+
+function SelectorRoles({ seleccion, elegir }: { seleccion: Rol[]; elegir: (lista: Rol[]) => void }) {
+  return <fieldset className="campos seleccion">
+    <legend>Seleccioná los roles que tendrá esta cuenta</legend>
+    {roles.map(r => <label key={r}><input type="checkbox" checked={seleccion.includes(r)}
+      onChange={e => elegir(e.target.checked ? [...seleccion,r] : seleccion.filter(v => v !== r))} />
+      {etiquetas[r]}</label>)}
+  </fieldset>;
+}
+
+function NuevoUsuario({ cancelar, creado }: {
+  cancelar: () => void;
+  creado: (email: string, invitacion: boolean | null) => void;
+}) {
+  const [seleccion, elegir] = useState<Rol[]>(["investigador"]);
+  const [datos, revisar] = useState<{nombre: string; email: string; invitar: boolean}>();
+  const [error, informar] = useState("");
+  const [ocupado, esperar] = useState(false);
+
+  async function confirmar() {
+    if (!datos || ocupado) return;
+    esperar(true); informar("");
+    try {
+      const r = await fetch(ruta, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...datos, roles: seleccion }),
+      });
+      if ([401,403].includes(r.status)) return location.replace("/portal");
+      const salida = await r.json();
+      if (!r.ok) { revisar(undefined); return informar(salida.error); }
+      creado(datos.email, salida.invitacion);
+    } catch { informar("No se pudo confirmar el alta. Buscá el correo en el directorio antes de reintentar."); }
+    finally { esperar(false); }
+  }
+  return <form className="panel administracion" onSubmit={e => {
+    e.preventDefault();
+    if (datos) return;
+    const form = new FormData(e.currentTarget);
+    const nombre = String(form.get("nombre")).trim();
+    if (!nombre || !seleccion.length) return informar("Completá el nombre y elegí al menos un rol.");
+    informar("");
+    revisar({ nombre, email: String(form.get("email")).trim().toLowerCase(), invitar: form.has("invitar") });
+  }}>
+    <h2>{datos ? "Revisar nuevo usuario" : "Nuevo usuario"}</h2>
+    <div hidden={!!datos}>
+      <div className="campos">
+        <label>Nombre completo<input required name="nombre" autoComplete="off" maxLength={180} /></label>
+        <label>Correo electrónico<input required name="email" autoComplete="off" type="email" maxLength={180} /></label>
+        <SelectorRoles seleccion={seleccion} elegir={elegir} />
+        <div className="seleccion">
+          <label><input name="invitar" type="checkbox" defaultChecked /> Enviar invitación por correo</label>
+        </div>
+        <p>La persona podrá ingresar con Google usando este correo. La invitación también le permite elegir una contraseña.</p>
+      </div>
+    </div>
+    {datos && <>
+      <div><h3>{datos.nombre}</h3><p>{datos.email}</p></div>
+      <p>Roles iniciales · <strong>{nombres(seleccion)}</strong></p>
+      {seleccion.includes("administrador") && <p role="alert">Esta persona podrá crear usuarios y administrar los roles de otras cuentas.</p>}
+      <p>{datos.invitar ? "Se solicitará una invitación por correo." : "Podrá ingresar con Google. Podés enviar la invitación más adelante."}</p>
+    </>}
+    {error && <p role="alert">{error}</p>}
+    <div className="encabezado">
+      <button className="text-link" type="button" disabled={ocupado} onClick={cancelar}>Cancelar</button>
+      {datos ? <>
+        <button className="text-link" type="button" disabled={ocupado} onClick={() => revisar(undefined)}>Volver a editar</button>
+        <button type="button" className="btn primary" disabled={ocupado} onClick={confirmar}>
+          {ocupado ? "Creando…" : "Crear usuario"}
+        </button>
+      </> : <button className="btn primary" type="submit" disabled={!seleccion.length}>Revisar alta</button>}
+    </div>
+  </form>;
+}
 
 export function Administracion({ actor }: { actor: string }) {
   const [consulta, buscar] = useState({ q: "", pagina: 1 });
   const [resultado, recibir] = useState<Pagina>();
   const [cuenta, editar] = useState<Cuenta>();
+  const [alta, crear] = useState(false);
+  const [destino, invitar] = useState<Cuenta>();
   const [seleccion, elegir] = useState<Rol[]>([]);
   const [revisando, revisar] = useState(false);
   const [ocupado, esperar] = useState(false);
@@ -34,6 +110,17 @@ export function Administracion({ actor }: { actor: string }) {
   function seleccionar(c?: Cuenta) {
     editar(c); elegir(c?.roles ?? []); revisar(false); informar(""); avisar("");
   }
+  async function enviarInvitacion(c: Cuenta) {
+    esperar(true); informar(""); avisar("");
+    try {
+      const r = await fetch(ruta + "/" + c.id + "/invitacion", { method: "POST" });
+      if ([401,403].includes(r.status)) return location.replace("/portal");
+      if (!r.ok) return informar((await r.json()).error);
+      invitar(undefined);
+      avisar(correoSolicitado);
+    } catch { informar("No se pudo confirmar la solicitud de invitación."); }
+    finally { esperar(false); }
+  }
   async function guardar(c: Cuenta) {
     esperar(true); informar("");
     try {
@@ -53,9 +140,30 @@ export function Administracion({ actor }: { actor: string }) {
     finally { esperar(false); }
   }
 
+  if (alta) return <NuevoUsuario cancelar={() => crear(false)} creado={(email, invitacion) => {
+    crear(false);
+    consultar(email, 1);
+    avisar("Usuario creado. " + (invitacion ? correoSolicitado : "Puede ingresar con Google."));
+    if (invitacion === false) informar("No se pudo solicitar el correo. Podés reenviar la invitación desde el directorio.");
+  }} />;
+  if (destino) return <section className="panel administracion">
+    <h2>Enviar invitación</h2>
+    <p>Se enviará un enlace a <strong>{destino.email}</strong> para que {destino.nombre} pueda elegir su contraseña.</p>
+    <p>Si ya solicitaste un envío, esperá al menos dos minutos antes de volver a solicitarlo.</p>
+    {error && <p role="alert">{error}</p>}
+    <div className="encabezado">
+      <button className="text-link" disabled={ocupado} onClick={() => { invitar(undefined); informar(""); }}>Cancelar</button>
+      <button className="btn primary" disabled={ocupado} onClick={() => enviarInvitacion(destino)}>Confirmar envío</button>
+    </div>
+  </section>;
   const iguales = cuenta && roles.every(r => cuenta.roles.includes(r) === seleccion.includes(r));
   return <section className="panel administracion">
-    <h2>{cuenta ? "Editar roles" : "Administración"}</h2>
+    <div className="encabezado">
+      <h2>{cuenta ? "Editar roles" : "Administración"}</h2>
+      {!cuenta && <button className="btn primary" onClick={() => { seleccionar(); crear(true); }}>
+        <UserPlus size={18} /> Nuevo usuario
+      </button>}
+    </div>
     {error && <p role="alert">{error}</p>}
     {aviso && <p role="status" className="recibido">{aviso}</p>}
     {cuenta ? <>
@@ -65,12 +173,7 @@ export function Administracion({ actor }: { actor: string }) {
         <p>Roles propuestos · <strong>{nombres(seleccion)}</strong></p>
         {actor === cuenta.id && !seleccion.includes("administrador") &&
           <p role="alert">Vas a perder el acceso a este panel al confirmar.</p>}
-      </> : <fieldset className="campos seleccion">
-        <legend>Seleccioná los roles que tendrá esta cuenta</legend>
-        {roles.map(r => <label key={r}><input type="checkbox" checked={seleccion.includes(r)}
-          onChange={e => elegir(e.target.checked ? [...seleccion,r] : seleccion.filter(v => v !== r))} />
-          {etiquetas[r]}</label>)}
-      </fieldset>}
+      </> : <SelectorRoles seleccion={seleccion} elegir={elegir} />}
       <div className="encabezado">
         <button className="text-link" disabled={ocupado} onClick={() => seleccionar()}><ArrowLeft /> Cancelar</button>
         {revisando
@@ -89,7 +192,12 @@ export function Administracion({ actor }: { actor: string }) {
       {resultado?.cuentas.length === 0 && <p>No encontramos cuentas para esa búsqueda.</p>}
       {resultado?.cuentas.map(c => <article className="trabajo" key={c.id}>
         <div><h3>{c.nombre}</h3><small>{c.email}</small><p>{nombres(c.roles)}</p></div>
-        <button className="text-link" onClick={() => seleccionar(c)}>Editar roles</button>
+        <div className="encabezado">
+          {!c.verificada && <button className="text-link" onClick={() => { seleccionar(); invitar(c); }}>
+            <Mail size={17} /> Enviar invitación
+          </button>}
+          <button className="text-link" onClick={() => seleccionar(c)}>Editar roles</button>
+        </div>
       </article>)}
       {resultado && resultado.paginas > 1 && <div className="encabezado">
         <button className="text-link" disabled={consulta.pagina === 1} onClick={() => consultar(consulta.q, consulta.pagina-1)}>Anterior</button>

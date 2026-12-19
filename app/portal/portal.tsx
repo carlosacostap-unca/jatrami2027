@@ -142,6 +142,7 @@ export function Portal() {
 
   return <form className="panel acceso" key={modo} onSubmit={enviar}>
     <h2>{registro ? "Crear cuenta" : "Iniciar sesión"}</h2>
+    {registro && <p>Tu cuenta se creará con el rol de investigador. Solo los administradores pueden asignar otros roles.</p>}
     <button className="btn google" type="button" onClick={google} disabled={enviando}>
       <svg width="20" height="20" viewBox="0 0 18 18" aria-hidden="true">
         <path fill="#4285F4" d="M17.64 9.205c0-.638-.057-1.252-.164-1.841H9v3.482h4.844a4.14 4.14 0 0 1-1.796 2.715v2.259h2.909c1.702-1.567 2.683-3.875 2.683-6.615Z"/>

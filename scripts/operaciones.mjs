@@ -25,7 +25,7 @@ export async function inventario(pb, version, clave) {
   if (!["0.36.5","0.40.6"].includes(version)) problemas.push("version");
   if (referencias) problemas.push("referencias");
   if (anterior && Object.values(totales).some(n=>n!==0)) problemas.push("conciliacion");
-  const lotes = batch.enabled && batch.maxRequests>=2 && batch.timeout>0;
+  const lotes = batch.enabled && batch.maxRequests>=3 && batch.timeout>0;
   if (!anterior && !lotes) problemas.push("lotes");
   if (!anterior && !google(usuarios)) problemas.push("google");
   return {anterior,totales,referencias,googleUsers:google(usuarios),googleAnterior:anterior&&google(perfil),lotes,problemas};
