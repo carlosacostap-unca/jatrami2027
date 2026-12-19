@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
+import { areas } from "../app/jornadas.ts";
 
 // Adaptador para la migración local de confianza. No ejecuta código del cliente MCP ni del VPS.
 const fuente = readFileSync(new URL("../pb_migrations/1797379200_recepcion.js", import.meta.url), "utf8");
@@ -36,6 +37,7 @@ export function esquema(clave, uid, perfilId) {
   resultado[0].fields.push({name:"email",required:true},{name:"name",required:true,max:180});
   const original = esquemaAnterior(clave,perfilId)[1];
   resultado[2].fields = original.fields;
+  resultado[2].fields.find(c => c.name === "area").values = [...areas];
   resultado[2].indexes = original.indexes;
   return resultado;
 }

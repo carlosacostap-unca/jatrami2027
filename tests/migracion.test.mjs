@@ -34,8 +34,9 @@ for (const conDatos of [false,true]) test("Migración desde API " + (conDatos?"c
   const antigua=cuenta.authStore.token;
   await pb.detener();
   await cp(join(pb.dir,"datos"),join(pb.dir,"copia"),{recursive:true});
-  const archivo="1797552000_roles.js";
-  await copyFile(join("pb_migrations",archivo),join(pb.migraciones,archivo));
+  for (const archivo of ["1797552000_roles.js","1797638400_areas.js"]) {
+    await copyFile(join("pb_migrations",archivo),join(pb.migraciones,archivo));
+  }
   if(conDatos) await assert.rejects(pb.iniciar("copia"),/conciliar identidades/);
   await pb.iniciar("copia",mapa);
   const despues=await inventario(admin,"0.40.6",pb.clave);

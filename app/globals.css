@@ -294,7 +294,8 @@ h2 {
 
 /* Lectura de la circular */
 .circular { max-width: 850px; margin: auto; padding: 40px 5% 80px; box-sizing: content-box; }
-.circular nav { padding-bottom: 32px; margin-bottom: 52px; border-bottom: 1px solid var(--line); }
+.circular nav { flex-wrap: wrap; padding-bottom: 32px; margin-bottom: 52px; border-bottom: 1px solid var(--line); }
+.circular nav button { margin-left: auto; }
 .circular h1 { font-size: clamp(40px, 6vw, 66px); font-weight: 750; letter-spacing: -.055em; line-height: 1.12; }
 .circular h2 { font-size: 26px; margin: 34px 0 18px; letter-spacing: -.025em; }
 .circular :is(p:not(.label), ul, ol) { margin-top: 15px; font-size: 17px; line-height: 1.65; }
@@ -424,9 +425,10 @@ h2 {
   .bottom .brand svg { width: 38px; }
   .bottom a { gap: 4px; }
   .circular { padding-top: 20px; }
-  .circular nav { flex-wrap: wrap; gap: 14px; padding-bottom: 16px; margin-bottom: 30px; }
+  .circular nav { gap: 14px; padding-bottom: 16px; margin-bottom: 30px; }
   .circular nav a, .circular nav button { font-size: 14px; gap: 6px; }
-  .circular nav button { min-height: 44px; padding: 10px; }
+  .circular nav button { min-height: 44px; margin-left: 0; }
+  .circular nav .btn { width: 100%; min-height: 44px; }
   .circular .label { font-size: 11px; }
 }
 
@@ -463,7 +465,7 @@ h2 {
   @page { size: A4; margin: 20mm; }
   .circular { padding: 0; }
   .circular nav { display: none; }
-  .circular .portal-link { display: none; }
+  .circular .portal-link, .circular .original { display: none; }
   .circular h1 { font-size: 29pt; }
   .circular h2 { font-size: 15pt; margin: 18pt 0 8pt; break-after: avoid; }
   .circular :is(p:not(.label), ul, ol) { font-size: 11pt; line-height: 1.42; margin-top: 8pt; }

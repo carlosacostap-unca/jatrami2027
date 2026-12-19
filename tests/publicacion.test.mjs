@@ -25,7 +25,10 @@ test("Estado de la convocatoria en portada, circular y calendario", async t => {
       await pagina.goto(url+ruta);
       await pagina.getByText(mensaje,{exact:false}).first().waitFor();
       const enlaces = pagina.locator('a[href^="mailto:"]');
-      assert.equal(await enlaces.count(),2);
+      assert.equal(await enlaces.count(),ruta === "/" ? 2 : 1);
+      assert.equal(await pagina.locator('a[href="mailto:comiteorganizador-jatrami@tecno.unca.edu.ar"]').count(),1);
+      assert.equal(await pagina.getByText(/Producción sustentable de litio/).count(),1);
+      assert.equal(await pagina.getByText(/Trabajos finales o de investigación de estudiantes/).count(),0);
       assert.equal(await pagina.locator('#resumenes a[href^="mailto:"]').count(),0);
       assert.equal(await pagina.locator('a[href*="?subject="]').count(),0);
       assert.equal(await pagina.locator('.portal-link a[href="/portal"]').count(),1);
@@ -33,6 +36,13 @@ test("Estado de la convocatoria en portada, circular y calendario", async t => {
         const dias = await pagina.locator("time").evaluateAll(lista => lista.map(t => t.dateTime));
         assert.equal(dias.length,4);
         for (const d of dias) assert.ok(ics.includes("DTSTART;VALUE=DATE:"+d.replaceAll("-","")));
+      } else {
+        const archivo = "/primera-circular-jatrami-2027.pdf";
+        assert.equal(await pagina.locator(`a[download][href="${archivo}"]`).count(),1);
+        assert.equal(await pagina.locator(`a:not([download])[href="${archivo}"]`).count(),1);
+        const pdf = await fetch(url+archivo);
+        assert.equal(pdf.status,200);
+        assert.match(pdf.headers.get("content-type"),/^application\/pdf/);
       }
     }
     await detener();

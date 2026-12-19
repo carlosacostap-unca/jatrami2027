@@ -1,8 +1,9 @@
 export const cientifico = "comiteacademico-jatrami@tecno.unca.edu.ar";
 export const organizador = "comiteorganizador-jatrami@tecno.unca.edu.ar";
+export const anfitriona = "La Facultad de Tecnología y Ciencias Aplicadas de la Universidad Nacional de Catamarca (UNCA) será la anfitriona y organizadora de esta edición.";
 
 export const presentacion = {
-  canal: "Los resúmenes se presentarán exclusivamente a través de la aplicación de JATRAMI 2027.",
+  canal: "Los resúmenes se enviarán al Comité Científico exclusivamente a través de la plataforma de JATRAMI 2027.",
   requisitos: "Para presentar tu trabajo, tendrás que registrarte, completar el título, indicar los autores en orden de firma, elegir el área temática y adjuntar un archivo PDF o DOCX.",
 };
 
@@ -14,8 +15,8 @@ export const areas = [
   "Biohidrometalurgia",
   "Inteligencia artificial en el tratamiento de minerales",
   "Minerales críticos",
+  "Producción sustentable de litio: operación de pozos, procesamiento de salmueras y métodos de reinyección",
   "Otras técnicas aplicadas al procesamiento de minerales",
-  "Trabajos finales o de investigación de estudiantes",
 ];
 
 export const objetivos = [
@@ -23,13 +24,13 @@ export const objetivos = [
   "Analizar tecnologías que mejoren la eficiencia de los procesos, reduzcan el impacto ambiental y favorezcan la recuperación y el reciclaje de materiales.",
   "Difundir aplicaciones de la inteligencia artificial y las tecnologías digitales en el procesamiento de minerales.",
   "Vincular a universidades, centros de investigación, empresas y organismos públicos para impulsar la investigación aplicada y la transferencia de conocimientos.",
-  "Promover la presentación de trabajos de estudiantes de Ingeniería de Minas e Ingeniería en Metalurgia Extractiva.",
+  "Promover la participación de estudiantes de carreras relacionadas con la minería y la difusión de sus trabajos, experiencias e investigaciones para fortalecer su formación científica y profesional.",
 ];
 
 export const fechasDe = ({ primero, ultimo }: { primero: string; ultimo: string }) => [
   { inicio: primero, titulo: "Apertura de recepción de resúmenes" },
   { inicio: ultimo, titulo: "Cierre de recepción de resúmenes" },
-  { inicio: "2027-04-30", titulo: "Notificación de aceptación de resúmenes" },
+  { inicio: "2027-04-30", titulo: "Fecha límite para notificar la aceptación de resúmenes" },
   { inicio: "2027-05-21", titulo: "Entrega de trabajos completos" },
 ];
 

@@ -4,7 +4,7 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { areas, cientifico, encuentro, fechaLarga, fechasDe, objetivos, organizador, presentacion } from "./jornadas";
+import { anfitriona, areas, cientifico, encuentro, fechaLarga, fechasDe, objetivos, organizador, presentacion } from "./jornadas";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { convocatoria } from "./convocatoria";
@@ -96,7 +96,7 @@ export default function Home() {
               <p>Del 13 al 15 de octubre de 2027, {encuentro.lugar} recibirá a investigadores, docentes, estudiantes y profesionales para compartir avances en el tratamiento de minerales.</p>
               <p className="hosts">
                 <EscudoFacultad />
-                El Departamento de Ingeniería de Minas y la Facultad de Tecnología y Ciencias Aplicadas de la Universidad Nacional de Catamarca (UNCA) serán los anfitriones de esta edición.
+                {anfitriona}
               </p>
             </div>
           </div>

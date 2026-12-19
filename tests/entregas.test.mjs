@@ -20,6 +20,7 @@ test("Validación, comprobantes, concurrencia, privacidad y recuperación", asyn
   for (const modificar of [
     f => f.set("titulo"," "), f => f.set("autor"," "), f => f.delete("autor"),
     f => f.set("investigador","otro"), f => f.set("area","inexistente"),
+    f => f.set("area","Trabajos finales o de investigación de estudiantes"),
     f => f.delete("documento"), f => f.append("documento",pdf),
     f => f.set("documento",new File([],"vacio.pdf")),
     f => f.set("documento",new File([word],"archivo.pdf")),
@@ -41,9 +42,13 @@ test("Validación, comprobantes, concurrencia, privacidad y recuperación", asyn
   const cambio = formulario(pdf,clave);
   cambio.set("titulo","Otro título");
   assert.equal((await enviar(cambio)).status,409);
-  const segunda = await enviar(formulario(word));
+  const litio = "Producción sustentable de litio: operación de pozos, procesamiento de salmueras y métodos de reinyección";
+  const formLitio = formulario(word);
+  formLitio.set("area",litio);
+  const segunda = await enviar(formLitio);
   const recibo = await segunda.json();
   assert.equal(segunda.status,201,recibo.error);
+  assert.equal(recibo.area,litio);
   assert.equal((await listar()).length,2);
   for (const [registro,archivo] of [[entrega,pdf],[recibo,word]]) {
     const enlace = ruta + "/" + registro.id;
