@@ -19,6 +19,9 @@
 .portal strong { overflow-wrap: anywhere; }
 .portal :is(fieldset, label, .panel, .panel > *, .trabajo > div) { min-width: 0; }
 .portal .campos { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+.portal .guia-resumen { padding: 16px 20px 10px; border-left: 3px solid var(--accent); background: var(--paper); }
+.portal .guia-resumen p { line-height: 1.5; }
+.portal .guia-resumen .plantilla { margin-top: 4px; }
 .portal .volver, .portal .btn { justify-self: start; }
 .portal .acceso .btn { justify-self: stretch; }
 .portal .google {

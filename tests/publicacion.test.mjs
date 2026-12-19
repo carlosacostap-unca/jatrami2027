@@ -20,10 +20,17 @@ test("Estado de la convocatoria en portada, circular y calendario", async t => {
     [{RECEPCION_DESDE:"2020-01-01T00:00:00-03:00",RECEPCION_HASTA:"2021-01-01T00:00:00-03:00"},"La recepción de resúmenes está cerrada."],
   ]) {
     const {url,detener} = await sitio(t,pb,env);
+    const plantilla="/plantilla-resumen-jatrami-2027.docx";
+    const doc=await fetch(url+plantilla);
+    assert.equal(doc.status,200);
+    assert.match(doc.headers.get("content-type"),/^application\/vnd\.openxmlformats-officedocument\.wordprocessingml\.document/);
+    await doc.body.cancel();
     const ics = await (await fetch(url+"/jatrami-2027.ics")).text();
     for (const ruta of ["/","/circular"]) {
       await pagina.goto(url+ruta);
       await pagina.getByText(mensaje,{exact:false}).first().waitFor();
+      assert.equal(await pagina.locator(`a[download][href="${plantilla}"]`).count(),1);
+      await pagina.getByText(/250 palabras en español, inglés o portugués.*un solo título/).waitFor();
       const enlaces = pagina.locator('a[href^="mailto:"]');
       assert.equal(await enlaces.count(),ruta === "/" ? 2 : 1);
       assert.equal(await pagina.locator('a[href="mailto:comiteorganizador-jatrami@tecno.unca.edu.ar"]').count(),1);

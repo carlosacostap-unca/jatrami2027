@@ -6,6 +6,7 @@ import { connection } from "next/server";
 import { convocatoria } from "../convocatoria";
 import { Estado } from "../estado";
 import { Imprimir } from "./imprimir";
+import { Plantilla } from "../plantilla";
 
 export const metadata = { title: "Primera circular | JATRAMI 2027" };
 const pdf = "/primera-circular-jatrami-2027.pdf";
@@ -43,7 +44,9 @@ export default function Circular() {
         <h2>Fechas importantes</h2>
         <Suspense fallback={null}><Fechas /></Suspense>
         <h2>Recepción de resúmenes</h2>
-        <p>{presentacion.canal} {presentacion.requisitos}</p>
+        <p>{presentacion.canal}</p>
+        <p>{presentacion.plantilla} {presentacion.requisitos}</p>
+        <Plantilla />
         <Suspense fallback={null}><Estado circular /></Suspense>
         <h2>Consultas</h2>
         <p>Comité Organizador de las XVIII JATRAMI · <a href={`mailto:${organizador}`}>{organizador}</a></p>

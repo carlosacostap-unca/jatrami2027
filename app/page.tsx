@@ -11,6 +11,7 @@ import { convocatoria } from "./convocatoria";
 import { Estado } from "./estado";
 import { Marca } from "./marca";
 import { Navegacion } from "./navegacion";
+import { Plantilla } from "./plantilla";
 
 const iconos = [Send, FileText, Mail, FileCheck2];
 
@@ -123,6 +124,8 @@ export default function Home() {
             </div>
             <div>
               <h3>Cómo preparar tu envío</h3>
+              <p>{presentacion.plantilla}</p>
+              <Plantilla />
               <p>{presentacion.requisitos}</p>
               <a className="text-link" href="#areas">Ver las áreas temáticas <ArrowUp /></a>
             </div>

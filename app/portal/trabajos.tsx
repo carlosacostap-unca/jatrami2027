@@ -5,7 +5,8 @@ import {
   ArrowDown, ArrowUp, ArrowLeft, CheckCircle2, Download, FileText,
   Plus, Trash2, Upload,
 } from "lucide-react";
-import { areas, fechaLarga } from "../jornadas";
+import { areas, fechaLarga, presentacion } from "../jornadas";
+import { Plantilla } from "../plantilla";
 import { limite, zona, type convocatoria } from "../convocatoria";
 
 type Trabajo = {
@@ -55,6 +56,13 @@ function Autores() {
   </fieldset>;
 }
 
+function GuiaResumen() {
+  return <div className="guia-resumen">
+    <p>{presentacion.plantilla}</p>
+    <Plantilla />
+  </div>;
+}
+
 function Formulario({ volver, confirmar }: { volver: () => void; confirmar: (t: Trabajo) => void }) {
   const intento = useRef("");
   const [ocupado, esperar] = useState(false);
@@ -88,6 +96,7 @@ function Formulario({ volver, confirmar }: { volver: () => void; confirmar: (t: 
       <ArrowLeft size={18} /> Mis resúmenes
     </button>
     <h2>Nuevo resumen</h2>
+    <GuiaResumen />
     <fieldset className="campos" disabled={ocupado}>
       <label>Título del trabajo<input required name="titulo" maxLength={500} /></label>
       <Autores />
@@ -98,8 +107,9 @@ function Formulario({ volver, confirmar }: { volver: () => void; confirmar: (t: 
         </select>
       </label>
       <label>Documento del resumen
-        <input name="documento" type="file" required accept=".pdf,.docx" aria-describedby="formatos" />
+        <input name="documento" type="file" required accept=".pdf,.docx" aria-describedby="nombre-archivo formatos" />
       </label>
+      <small id="nombre-archivo">Nombrá el archivo con el área temática y el apellido del primer autor. Por ejemplo, «Hidrometalurgia y pirometalurgia. Gómez.docx». Si enviás varios trabajos en la misma área, numeralos (Gómez-1, Gómez-2).</small>
       <small id="formatos">Un archivo PDF o DOCX de hasta 10 MiB. Una vez enviado, no podrás modificarlo ni eliminarlo.</small>
       {error && <p role="alert">{error}</p>}
       <button className="btn primary"><Upload size={19} />{ocupado ? "Enviando…" : "Enviar resumen"}</button>
@@ -171,6 +181,7 @@ export function Trabajos() {
         <button className="btn primary" onClick={() => mostrar("nuevo")}><Plus size={19} /> Nuevo resumen</button>}
     </div>
     <p>{plazo.mensaje} Del {fechaLarga(plazo.primero)} al {fechaLarga(plazo.ultimo)} inclusive, en hora de Catamarca.</p>
+    <GuiaResumen />
     {!trabajos.length && <div className="vacio"><FileText /> Todavía no presentaste resúmenes.</div>}
     {trabajos.map(t => <article className="trabajo" key={t.id}>
       <div>

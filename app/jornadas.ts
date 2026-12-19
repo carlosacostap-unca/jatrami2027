@@ -4,7 +4,8 @@ export const anfitriona = "La Facultad de Tecnología y Ciencias Aplicadas de la
 
 export const presentacion = {
   canal: "Los resúmenes se enviarán al Comité Científico exclusivamente a través de la plataforma de JATRAMI 2027.",
-  requisitos: "Para presentar tu trabajo, tendrás que registrarte, completar el título, indicar los autores en orden de firma, elegir el área temática y adjuntar un archivo PDF o DOCX.",
+  plantilla: "Usá la plantilla para preparar un resumen de hasta 250 palabras en español, inglés o portugués. Incluí un solo título en cualquiera de esos tres idiomas.",
+  requisitos: "Ingresá al portal, completá el título, indicá los autores en orden de firma, elegí el área temática y adjuntá el trabajo en PDF o DOCX.",
 };
 
 export const areas = [

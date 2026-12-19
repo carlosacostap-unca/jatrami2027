@@ -74,6 +74,9 @@ h2 {
 .secondary:hover { background: #ffffff21; border-color: white; }
 .text-link svg, .actions svg { width: 20px; height: 20px; }
 .text-link:hover { color: var(--rust); }
+.plantilla { color: var(--rust); justify-self: start; min-height: 44px; }
+.plantilla:hover { text-decoration: underline; }
+.circular .plantilla { margin-top: 8px; }
 
 /* Portada */
 .header {
@@ -281,6 +284,7 @@ h2 {
 }
 .submissions p:not(.label) { color: #d9e3f0; }
 .submissions .text-link { color: var(--accent); margin-top: 25px; }
+.submissions .plantilla { margin-top: 8px; }
 .submissions .text-link:hover { color: white; }
 .objectives h3, .submissions h3 { font-size: 23px; font-weight: 650; letter-spacing: -.025em; }
 .contact { padding-block: 44px; }
@@ -465,7 +469,7 @@ h2 {
   @page { size: A4; margin: 20mm; }
   .circular { padding: 0; }
   .circular nav { display: none; }
-  .circular .portal-link, .circular .original { display: none; }
+  .circular .portal-link, .circular .original, .circular .plantilla { display: none; }
   .circular h1 { font-size: 29pt; }
   .circular h2 { font-size: 15pt; margin: 18pt 0 8pt; break-after: avoid; }
   .circular :is(p:not(.label), ul, ol) { font-size: 11pt; line-height: 1.42; margin-top: 8pt; }
