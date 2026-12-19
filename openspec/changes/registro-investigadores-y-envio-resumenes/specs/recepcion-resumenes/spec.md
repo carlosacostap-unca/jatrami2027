@@ -28,6 +28,32 @@ El sitio SHALL indicar en la portada y la circular que la aplicación es el úni
 - **WHEN** llega una nueva entrega antes de la apertura o desde el instante de cierre, aunque el formulario ya estuviera abierto
 - **THEN** se rechaza el envío sin crear una entrega y se indica el plazo aplicable en hora de Catamarca
 
+### Requirement: Actualización automática a medianoche
+
+La página principal, la primera circular web y «Mis resúmenes» del portal de investigadores SHALL actualizar sus avisos y acciones sin recargar la página al abrir y cerrar la recepción. El servidor SHALL determinar el estado según la hora de Catamarca y la configuración vigente, independientemente del reloj y la zona horaria del dispositivo.
+
+#### Scenario: Apertura con las páginas abiertas
+- **WHEN** llegan las 00:00 del 21 de diciembre de 2026 en Catamarca y la recepción está habilitada en la configuración
+- **THEN** las tres vistas sustituyen «La carga de resúmenes aún no está habilitada.» por «La recepción de resúmenes está abierta.»
+- **AND** la portada y la circular ofrecen «Ingresar para presentar un resumen» y «Mis resúmenes» muestra «Nuevo resumen» a los investigadores con sesión vigente
+
+#### Scenario: Cierre después del último día de recepción
+- **WHEN** llegan las 00:00 del 16 de marzo de 2027 en Catamarca
+- **THEN** las tres vistas indican «La recepción de resúmenes está cerrada.»
+- **AND** la portada y la circular vuelven a mostrar «Portal de investigadores» y «Mis resúmenes» oculta «Nuevo resumen» y conserva el acceso a los envíos anteriores
+
+#### Scenario: Cierre con un resumen en preparación
+- **WHEN** finaliza el plazo mientras un investigador completa el formulario con sesión vigente
+- **THEN** el portal informa el cierre, deshabilita «Enviar resumen» y conserva los datos ingresados mientras el formulario siga abierto
+
+#### Scenario: Pestaña suspendida o conexión interrumpida
+- **WHEN** la persona vuelve a una pestaña que estaba en segundo plano o recupera la conexión después de un cambio de plazo
+- **THEN** la vista consulta nuevamente al servidor y actualiza el aviso y las acciones disponibles sin exigir una recarga manual
+
+#### Scenario: Apertura con recepción suspendida o configuración incompleta
+- **WHEN** llega el horario de apertura y el servidor mantiene la recepción suspendida o carece de la configuración necesaria
+- **THEN** las tres vistas muestran el estado informado por el servidor y mantienen deshabilitada la presentación de nuevos resúmenes
+
 ### Requirement: Datos del trabajo y documento
 
 El portal SHALL exigir un título, uno o más autores en orden de firma, una de las nueve áreas publicadas y exactamente un documento PDF o DOCX válido dentro del límite anunciado. El servidor SHALL validar los mismos criterios.

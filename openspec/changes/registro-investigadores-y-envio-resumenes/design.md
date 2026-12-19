@@ -53,11 +53,19 @@ Descargar desde una ruta autenticada de Next.js que valide la propiedad y obteng
 
 ### 5. Canal y plazos
 
-La aplicación es el único punto de recepción. Mantener la carga deshabilitada hasta confirmar la apertura y el cierre. La portada y la circular deben distinguir la recepción pendiente, abierta, suspendida o cerrada. Al abrirse, ofrecer el acceso al formulario. Los correos de los comités se muestran solo para consultas.
+La aplicación es el único punto de recepción. Los correos de los comités se muestran solo para consultas. La portada, la primera circular web y «Mis resúmenes» distinguen los estados pendiente, abierta, suspendida y cerrada. El PDF descargable de la circular es estático.
 
-Aplicar el intervalo desde la apertura inclusive hasta el instante de cierre exclusivo en el servidor, usando la zona `America/Argentina/Catamarca`. Alinear portada, circular y calendario. Se confirmó la inclusión del 15 de marzo completo y el cierre exclusivo el 16/03/2027 a las 00:00 locales.
+Con `RECEPCION=abierta` y la configuración válida, el servidor habilita los envíos a partir del 21/12/2026 a las 00:00 (`RECEPCION_DESDE`) y los bloquea desde el 16/03/2027 a las 00:00 (`RECEPCION_HASTA`). Ambos horarios corresponden a `America/Argentina/Catamarca`. El calendario muestra el 15 de marzo como último día de recepción. El servidor verifica el plazo de cada entrega nueva aunque el navegador muestre un estado anterior.
 
 La página pública mantiene textos y enlaces de consulta sin depender de PocketBase. Una vez activado el portal, al cerrar la convocatoria se bloquean solo las altas de resúmenes. Se mantiene la consulta de entregas propias.
+
+### 6. Actualización de las páginas abiertas
+
+La portada y la circular reciben el estado inicial durante el renderizado del servidor. El portal lo recibe junto con las entregas del investigador. Las tres vistas consultan `GET /api/convocatoria` sin caché para sincronizar los avisos y botones. Esta ruta pública devuelve el estado, el mensaje, las fechas y los instantes del servidor `ahora` y `proximoCambio`, sin consultar cuentas ni trabajos.
+
+El navegador programa la siguiente consulta según la diferencia entre esos dos instantes. La espera máxima de un día evita que un plazo de varios meses desborde el temporizador. Si no hay otro cambio previsto, deja de programar consultas. Al recuperar la conexión, volver a una pestaña visible o restaurar una página desde la caché del navegador, vuelve a consultar el estado. Si la consulta falla, reintenta a los 15 segundos.
+
+El portal mantiene abierto el formulario al cierre, muestra el aviso y deshabilita el envío. Los datos permanecen en el formulario mientras siga abierto, sin guardar un borrador persistente.
 
 ## Risks / Trade-offs
 

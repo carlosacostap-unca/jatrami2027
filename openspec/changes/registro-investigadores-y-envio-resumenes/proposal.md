@@ -8,7 +8,8 @@ JATRAMI 2027 recibirá los resúmenes exclusivamente a través de su aplicación
 - Incorporar «Mis resúmenes» para presentar uno o varios trabajos y consultar los envíos propios después de volver a ingresar.
 - Solicitar por trabajo un título, los autores en orden de firma, una de las nueve áreas de la convocatoria y un único archivo PDF o DOCX.
 - Registrar cada entrega completa con identificador y fecha del servidor. Mostrar «Recibido» y permitir descargar el documento privado. La aceptación científica se comunica por separado.
-- Respetar la ventana de recepción de Catamarca. Informar el estado de la carga en la portada y la circular. Reservar las direcciones de los comités para consultas. Los archivos enviados por correo no constituyen presentaciones válidas, incluso durante una interrupción del servicio.
+- Actualizar automáticamente los avisos y botones de la página principal, la primera circular web y el portal de investigadores a medianoche de Catamarca, tanto al abrir como al cerrar la recepción. Quienes ya estén en esas páginas verán el cambio sin recargarlas.
+- Reservar las direcciones de los comités para consultas. Los archivos enviados por correo no constituyen presentaciones válidas, incluso durante una interrupción del servicio.
 - Dejar para otra etapa la evaluación, las correcciones, los trabajos completos y el panel del comité.
 
 ## Capabilities
@@ -24,4 +25,4 @@ JATRAMI 2027 recibirá los resúmenes exclusivamente a través de su aplicación
 
 Cambian la portada, la navegación y la circular de Next.js. Se suman páginas privadas, endpoints de servidor y el SDK de PocketBase. La instancia de JATRAMI en el VPS necesitará colecciones de cuentas y resúmenes, almacenamiento persistente de archivos protegidos, reglas de acceso y copias de seguridad. El sitio público seguirá disponible si falla la conexión al portal.
 
-Se confirmó un máximo de 10 MiB por documento. La convocatoria incluye todo el 15 de marzo de 2027 y cierra el 16 a las 00:00 de Catamarca.
+Se confirmó un máximo de 10 MiB por documento. La recepción abre el 21 de diciembre de 2026 a las 00:00 y cierra el 16 de marzo de 2027 a las 00:00, hora de Catamarca. Se incluye todo el 15 de marzo.
