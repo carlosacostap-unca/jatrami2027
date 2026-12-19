@@ -227,6 +227,9 @@ h2 {
 .ore { position: relative; min-height: 425px; border-radius: 14px; overflow: hidden; }
 .ore img { object-fit: cover; }
 .split p:not(.label) { margin-top: 20px; color: var(--text); font-size: 17px; line-height: 1.7; }
+.faculty-logo { width: 80px; height: auto; flex-shrink: 0; mix-blend-mode: multiply; }
+.hosts, .faculty { display: flex; align-items: center; gap: 20px; }
+.hosts { border-top: 1px solid var(--line); padding-top: 20px; }
 .objectives {
   display: grid;
   grid-template-columns: 1fr 2fr;
@@ -278,6 +281,8 @@ h2 {
 .contact a { font-size: clamp(16px, 1.36vw, 21px); }
 .bottom { border-top: 1px solid var(--line); padding-block: 34px; font-size: 15px; }
 .bottom .brand b, .bottom .brand svg { color: var(--rust); }
+.faculty { color: var(--text); }
+.faculty strong { display: block; color: var(--ink); font-weight: 650; }
 
 /* Lectura de la circular */
 .circular { max-width: 850px; margin: auto; padding: 40px 5% 80px; box-sizing: content-box; }
@@ -386,6 +391,10 @@ h2 {
   .topics { margin-top: 28px; }
   .topics li { padding: 18px 0; font-size: 17px; }
   .split p:not(.label) { font-size: 16px; }
+  .faculty-logo { width: 62px; }
+  .faculty { gap: 14px; }
+  .hosts { display: flow-root; }
+  .hosts .faculty-logo { float: left; margin: 4px 16px 6px 0; }
   .contact { padding-block: 48px; }
   .contact a {
     max-width: 100%;

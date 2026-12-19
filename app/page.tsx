@@ -14,6 +14,19 @@ import { Navegacion } from "./navegacion";
 
 const iconos = [Send, FileText, Mail, FileCheck2];
 
+function EscudoFacultad() {
+  return (
+    <Image
+      className="faculty-logo"
+      src="/ftyca-unca.jpeg"
+      alt=""
+      width={1087}
+      height={1280}
+      sizes="(max-width: 680px) 62px, 80px"
+    />
+  );
+}
+
 async function Cronograma() {
   await connection();
   const fechas = fechasDe(convocatoria());
@@ -81,7 +94,10 @@ export default function Home() {
               <p className="label">XVIII JATRAMI</p>
               <h2>Las jornadas</h2>
               <p>Del 13 al 15 de octubre de 2027, {encuentro.lugar} recibirá a investigadores, docentes, estudiantes y profesionales para compartir avances en el tratamiento de minerales.</p>
-              <p>El Departamento de Ingeniería de Minas y la Facultad de Tecnología y Ciencias Aplicadas de la Universidad Nacional de Catamarca (UNCA) serán los anfitriones de esta edición.</p>
+              <p className="hosts">
+                <EscudoFacultad />
+                El Departamento de Ingeniería de Minas y la Facultad de Tecnología y Ciencias Aplicadas de la Universidad Nacional de Catamarca (UNCA) serán los anfitriones de esta edición.
+              </p>
             </div>
           </div>
           <div className="wrap objectives">
@@ -131,7 +147,13 @@ export default function Home() {
           </div>
           <div className="bottom">
             <Marca />
-            <p>Universidad Nacional de Catamarca</p>
+            <p className="faculty">
+              <EscudoFacultad />
+              <span>
+                <strong>Facultad de Tecnología y Ciencias Aplicadas</strong>
+                Universidad Nacional de Catamarca
+              </span>
+            </p>
             <a href="#inicio">Volver arriba <ArrowUp size={17} /></a>
           </div>
         </div>
