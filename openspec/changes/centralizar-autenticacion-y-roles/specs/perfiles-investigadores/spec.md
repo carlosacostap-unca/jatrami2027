@@ -1,20 +1,24 @@
 ## Purpose
 
-Mantener los datos académicos separados de las credenciales y preservar la titularidad y privacidad de los trabajos de cada investigador.
+Permitir que cada persona gestione su nombre completo y preservar la titularidad y privacidad de los trabajos de cada investigador.
 
 ## ADDED Requirements
 
-### Requirement: Perfil académico único
+### Requirement: Perfil personal y titularidad única
 
-El sistema SHALL asociar como máximo un perfil de investigador a cada cuenta y permitir al investigador consultar y editar sus propios datos de institución, país y ORCID. Los tres campos son opcionales.
+El sistema SHALL ofrecer a investigadores, evaluadores y administradores un único campo en «Mi perfil» para consultar y editar su nombre completo. El nombre es obligatorio y admite hasta 180 caracteres. Cada cuenta mantiene como máximo un perfil de investigador, independiente de la edición del nombre.
 
 #### Scenario: Perfil sin datos académicos
-- **WHEN** un investigador deja vacíos los tres campos y presenta un resumen válido durante la convocatoria
+- **WHEN** un investigador presenta un resumen válido durante la convocatoria
 - **THEN** puede completar el envío y obtener el comprobante sin pasos adicionales de perfil
 
 #### Scenario: Modificación de perfil
-- **WHEN** una persona actualiza sus datos académicos
+- **WHEN** una persona actualiza su nombre completo
 - **THEN** conserva la identidad, los roles y los datos de autoría de todas sus presentaciones anteriores
+
+#### Scenario: Campos ajenos al nombre
+- **WHEN** una cuenta intenta enviar datos adicionales o un nombre en blanco desde «Mi perfil»
+- **THEN** se rechaza el cambio y se conservan los datos existentes
 
 #### Scenario: Reintentos concurrentes
 - **WHEN** dos solicitudes intentan preparar el perfil de la misma cuenta

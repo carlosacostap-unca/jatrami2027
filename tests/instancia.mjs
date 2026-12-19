@@ -38,7 +38,7 @@ export async function iniciar(cmd, args, url, env = {}) {
 }
 
 export async function instancia(t, previa = false) {
-  if (!process.env.PB_BIN) throw Error("Definí PB_BIN con la ruta a PocketBase 0.36.5 o 0.40.6");
+  if (!process.env.PB_BIN) throw Error("Definí PB_BIN con la ruta al ejecutable de prueba de PocketBase 0.43.3");
   const dir = await mkdtemp(join(tmpdir(), "jatrami-test-"));
   const host = "127.0.0.1:" + await puertoLibre();
   const url = "http://" + host;

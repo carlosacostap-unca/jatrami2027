@@ -1,20 +1,25 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { BookOpenCheck, FileText, UserRound, UsersRound } from "lucide-react";
-import { etiquetas, type Cuenta, type Perfil } from "../roles";
+import { etiquetas, type Cuenta } from "../roles";
 import { Trabajos } from "./trabajos";
 import { Administracion } from "./administracion";
 
-export function Espacio({ cuenta }: { cuenta: Pick<Cuenta, "id" | "roles"> }) {
+type PerfilProps = { nombre: string; alGuardar: (nombre: string) => void };
+
+export function Espacio({ cuenta, alGuardar }: {
+  cuenta: Pick<Cuenta, "id" | "roles" | "nombre">;
+  alGuardar: PerfilProps["alGuardar"];
+}) {
   const opciones = [
     { nombre: "Resúmenes", rol: "investigador", Icono: FileText, contenido: <Trabajos /> },
-    { nombre: "Mi perfil", rol: "investigador", Icono: UserRound, contenido: <Ficha /> },
     { nombre: "Evaluación", rol: "evaluador", Icono: BookOpenCheck, contenido: <section className="panel">
       <h2>Evaluación</h2><p>La evaluación de resúmenes todavía no está habilitada.</p>
     </section> },
     { nombre: "Administración", rol: "administrador", Icono: UsersRound, contenido: <Administracion actor={cuenta.id} /> },
-  ].filter(opcion => cuenta.roles.some(r => r === opcion.rol));
+    { nombre: "Mi perfil", rol: null, Icono: UserRound, contenido: <Ficha nombre={cuenta.nombre} alGuardar={alGuardar} /> },
+  ].filter(opcion => !opcion.rol || cuenta.roles.some(r => r === opcion.rol));
   const [activo, elegir] = useState(0);
-  if (!opciones.length) return <p className="panel">Tu cuenta todavía no tiene permisos asignados.</p>;
+  if (!cuenta.roles.length) return <p className="panel">Tu cuenta todavía no tiene permisos asignados.</p>;
   return <>
     <p className="permisos">{cuenta.roles.map(r => <span key={r}>{etiquetas[r]}</span>)}</p>
     <nav aria-label="Secciones del portal" className="secciones">
@@ -27,48 +32,38 @@ export function Espacio({ cuenta }: { cuenta: Pick<Cuenta, "id" | "roles"> }) {
   </>;
 }
 
-function Ficha() {
-  const [perfil, cargar] = useState<Perfil>();
+function Ficha({ nombre, alGuardar }: PerfilProps) {
   const [error, informar] = useState("");
   const [guardado, confirmar] = useState(false);
   const [ocupado, esperar] = useState(false);
-  useEffect(() => {
-    const control = new AbortController();
-    fetch("/api/perfil", { cache: "no-store", signal: control.signal }).then(async r => {
-      if ([401,403].includes(r.status)) return location.replace("/portal");
-      if (!r.ok) throw Error();
-      cargar(await r.json());
-    }).catch(() => { if (!control.signal.aborted) informar("No pudimos cargar tu perfil. Volvé a intentarlo."); });
-    return () => control.abort();
-  }, []);
   async function guardar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const form = new FormData(e.currentTarget);
+    const campo = e.currentTarget.elements.namedItem("nombre") as HTMLInputElement;
+    const nuevo = campo.value.trim();
+    if (!nuevo) return informar("Ingresá tu nombre completo.");
     esperar(true);
     confirmar(false);
     informar("");
     try {
       const r = await fetch("/api/perfil", {
         method: "PUT", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(Object.fromEntries(form)),
+        body: JSON.stringify({ nombre: nuevo }),
       });
       if ([401,403].includes(r.status)) return location.replace("/portal");
       const datos = await r.json();
       if (!r.ok) return informar(datos.error);
-      cargar(datos);
+      campo.value = datos.nombre;
+      alGuardar(datos.nombre);
       confirmar(true);
     } catch { informar("No pudimos guardar los cambios. Volvé a intentarlo."); }
     finally { esperar(false); }
   }
-  return <form className="panel" onSubmit={guardar} onChange={() => confirmar(false)}>
-    <h2>Mi perfil académico</h2>
-    <p>Todos los campos son opcionales. Podés presentar resúmenes sin completarlos.</p>
-    {perfil && <fieldset className="campos" disabled={ocupado} key={JSON.stringify(perfil)}>
-      <label>Institución<input name="institucion" maxLength={200} defaultValue={perfil.institucion} /></label>
-      <label>País<input name="pais" maxLength={100} defaultValue={perfil.pais} /></label>
-      <label>ORCID<input name="orcid" maxLength={19} defaultValue={perfil.orcid} placeholder="0000-0000-0000-000X" /></label>
-      <button className="btn primary">Guardar perfil</button>
-    </fieldset>}
+  return <form className="panel" onSubmit={guardar} onChange={() => { confirmar(false); informar(""); }}>
+    <h2>Mi perfil</h2>
+    <fieldset className="campos" disabled={ocupado}>
+      <label>Nombre completo<input name="nombre" autoComplete="name" required maxLength={180} defaultValue={nombre} /></label>
+      <button className="btn primary">{ocupado ? "Guardando…" : "Guardar perfil"}</button>
+    </fieldset>
     {error && <p role="alert">{error}</p>}
     {guardado && <p className="recibido" role="status">Perfil guardado.</p>}
   </form>;

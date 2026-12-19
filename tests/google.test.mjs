@@ -8,18 +8,22 @@ import { chromium } from "playwright-core";
 import PocketBase from "pocketbase";
 import { instancia } from "./instancia.mjs";
 import { sitio } from "./sitio.mjs";
-import { inicializar } from "../scripts/operaciones.mjs";
+import { inicializar, inventario } from "../scripts/operaciones.mjs";
 
 test("Google crea un investigador y permite volver a ingresar con la misma cuenta", async t => {
   const pb = await instancia(t);
   const callback = pb.url + "/api/oauth2-redirect";
   const perfil = { sub:"id-google-prueba", name:"Ana Núñez", email:"ana@example.org", email_verified:true };
   const codigos = new Map();
+  const secreto = crypto.randomUUID();
+  const basic = "Basic " + Buffer.from("demo:" + secreto).toString("base64");
   let canjes = 0;
   const proveedor = createServer(async (req, res) => {
     res.setHeader("Content-Type", "application/json");
     if (req.url === "/token") {
       const datos = new URLSearchParams(await text(req));
+      if (datos.get("client_secret") !== secreto && req.headers.authorization !== basic)
+        return res.writeHead(400).end(JSON.stringify({error:"invalid_client"}));
       const desafio = createHash("sha256").update(datos.get("code_verifier") ?? "").digest("base64url");
       if (datos.get("redirect_uri") === callback && codigos.get(datos.get("code")) === desafio) {
         codigos.delete(datos.get("code"));
@@ -42,7 +46,7 @@ test("Google crea un investigador y permite volver a ingresar con la misma cuent
   const state = crypto.randomUUID();
   assert.equal((await solicitar(ruta,"",{state})).status,503);
   const coleccion = await admin.collections.update("users", { oauth2: {
-    enabled:true, providers:[{ name:"google", clientId:"demo", clientSecret:"demo",
+    enabled:true, providers:[{ name:"google", clientId:"demo", clientSecret:secreto,
       tokenURL:origen+"/token", userInfoURL:origen+"/perfil" }],
   }});
   assert.equal(coleccion.oauth2.mappedFields.name,"name");
@@ -94,6 +98,8 @@ test("Google crea un investigador y permite volver a ingresar con la misma cuent
   assert.equal(canjes,0);
   cancelar = false;
   for (const width of [390,1366]) {
+    // En 0.36.5 una lectura de detalle del esquema rompe el siguiente canje.
+    if (canjes === 1) await inventario(admin,"0.36.5",pb.clave);
     await pagina.setViewportSize({width,height:900});
     if (width === 390) await boton("Crear una cuenta").click();
     await acceso.waitFor();

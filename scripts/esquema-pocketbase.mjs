@@ -44,7 +44,7 @@ export function esquemaAntesDeBajas(clave, uid, perfilId) {
 
 const bajas = readFileSync(new URL("../pb_migrations/1797811200_bajas.js",import.meta.url),"utf8");
 
-export function esquema(clave, uid, perfilId) {
+export function esquemaAntesDeNombre(clave, uid, perfilId) {
   const modelos = esquemaAntesDeBajas(clave,uid,perfilId);
   const [cuenta,perfil,entrega,historial] = modelos;
   const modelo = JSON.parse(JSON.stringify(runInNewContext(bajas+"\nesquemaBajas(admin)",
@@ -56,6 +56,15 @@ export function esquema(clave, uid, perfilId) {
   historial.fields.find(f=>f.name==="origen").values = modelo.origenes;
   historial.createRule = modelo.crear;
   modelos.push({...modelo.vista,fields:[],indexes:[]});
+  return modelos;
+}
+
+const nombre = readFileSync(new URL("../pb_migrations/1797897600_nombre.js",import.meta.url),"utf8");
+
+export function esquema(clave, uid, perfilId) {
+  const modelos = esquemaAntesDeNombre(clave,uid,perfilId);
+  modelos[0].updateRule = runInNewContext(nombre+"\nreglaNombre(clave,anterior)",
+    {migrate() {},clave,anterior:modelos[0].updateRule},{timeout:1000});
   return modelos;
 }
 

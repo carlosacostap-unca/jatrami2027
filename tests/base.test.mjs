@@ -37,6 +37,13 @@ test("Migración y permisos de cuentas y documentos", async t => {
   await denegado(b.collection("investigadores").update(uid,{pais:"AR"},portal));
   await denegado(a.collection("investigadores").update(uid,{usuario:b.authStore.record.id},portal));
   await denegado(a.collection("users").update(titular,{roles:["administrador"],versionRoles:1},portal));
+  const nombre={name:"Ada Fernández"};
+  await denegado(a.collection("users").update(titular,nombre));
+  await denegado(b.collection("users").update(titular,nombre,portal));
+  for (const extra of [{roles:["administrador"]},{"roles+":"evaluador"},{versionRoles:1},
+    {email:"otra@example.org"},{emailVisibility:false},{verified:true}])
+    await denegado(a.collection("users").update(titular,{...nombre,...extra},portal));
+  assert.equal((await a.collection("users").update(titular,nombre,portal)).name,nombre.name);
   const datos = {investigador:uid,titulo:"Prueba",autores:["Firma"],area:areas[0],
     claveEnvio:crypto.randomUUID(),huella:"0".repeat(64),
     documento:new File(["%PDF-1.7\n"],"a.pdf",{type:"application/pdf"})};

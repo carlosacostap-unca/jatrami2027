@@ -7,6 +7,7 @@ import { instancia } from "./instancia.mjs";
 import { esquemaAnterior } from "../scripts/esquema-pocketbase.mjs";
 import { inicializar, inventario } from "../scripts/operaciones.mjs";
 import { migrarBajas } from "../scripts/bajas-pocketbase.mjs";
+import { migrarNombre } from "../scripts/nombre-pocketbase.mjs";
 
 test("Actualización de bajas por API con historial, proveedor y reversión por fallo",async t=>{
   const pb=await instancia(t,true);
@@ -34,9 +35,11 @@ test("Actualización de bajas por API con historial, proveedor y reversión por 
   servicio.create=crear;
   assert.deepEqual(await cliente.collection("cambios_roles").getFullList(),original);
   assert.equal(await migrarBajas(cliente,pb.clave),1);
+  assert.equal(await migrarNombre(cliente,pb.clave),true);
+  assert.equal(await migrarNombre(cliente,pb.clave),false);
   assert.deepEqual(await cliente.collection("cambios_roles").getFullList(),original);
   assert.deepEqual(await cliente.collection("users").getOne(a.id),cuenta);
-  assert.deepEqual((await inventario(cliente,"0.36.5",pb.clave)).problemas,[]);
+  assert.deepEqual((await inventario(cliente,"0.43.3",pb.clave)).problemas,[]);
   assert.equal((await cliente.collection("impacto_bajas").getOne(a.id)).cantidad,0);
   await pb.detener();
   const {DatabaseSync}=await import("node:sqlite");
@@ -74,7 +77,7 @@ for (const conDatos of [false,true]) test("Migración desde API " + (conDatos?"c
   const antigua=cuenta.authStore.token;
   await pb.detener();
   await cp(join(pb.dir,"datos"),join(pb.dir,"copia"),{recursive:true});
-  for (const archivo of ["1797552000_roles.js","1797638400_areas.js","1797724800_altas_admin.js","1797811200_bajas.js"]) {
+  for (const archivo of ["1797552000_roles.js","1797638400_areas.js","1797724800_altas_admin.js","1797811200_bajas.js","1797897600_nombre.js"]) {
     await copyFile(join("pb_migrations",archivo),join(pb.migraciones,archivo));
   }
   if(conDatos) await assert.rejects(pb.iniciar("copia"),/conciliar identidades/);

@@ -64,16 +64,24 @@ test("Panel, perfiles y revocaciones simultáneas con una única auditoría",asy
   assert.equal(segunda.cuentas.length,2);
   const regla=(await admin.collections.getOne("investigadores")).createRule;
   await admin.collections.update("investigadores",{createRule:null});
-  assert.equal((await solicitar(p,c.cookie)).status,503);
+  assert.equal((await solicitar("/api/resumenes",c.cookie)).status,503);
+  assert.deepEqual(await (await solicitar(p,c.cookie)).json(),{nombre:"Cora"});
   await admin.collections.update("investigadores",{createRule:regla});
-  const altas=await Promise.all([1,2,3].map(()=>solicitar(p,c.cookie)));
+  const altas=await Promise.all([1,2,3].map(()=>solicitar("/api/resumenes",c.cookie)));
   assert.ok(altas.every(r=>r.ok));
   const fichas=admin.collection("investigadores");
   const perfil=await fichas.getFirstListItem('usuario="'+c.id+'"');
-  const info={institucion:"UNCa",pais:"Argentina",orcid:"0000-0002-1825-0097"};
-  assert.equal((await solicitar(p,c.cookie,{...info,usuario:a.id},"PUT")).status,400);
-  assert.equal((await solicitar(p,c.cookie,info,"PUT")).status,200);
+  await fichas.update(perfil.id,{institucion:"UNCa",pais:"Argentina",orcid:"0000-0002-1825-0097"});
+  const anterior=await fichas.getOne(perfil.id);
+  const info={nombre:"Cora Sánchez"};
+  assert.equal((await solicitar(p)).status,401);
+  for(const datos of [{nombre:" "},{nombre:"a".repeat(181)},{nombre:45},{pais:"AR"},
+    {...info,usuario:a.id},{...info,email:a.alta.email},{...info,roles:[adminRol]},{...info,orcid:""}])
+    assert.equal((await solicitar(p,c.cookie,datos,"PUT")).status,400);
+  assert.deepEqual(await (await solicitar(p,c.cookie,{nombre:"  Cora Sánchez  "},"PUT")).json(),info);
   assert.deepEqual(await (await solicitar(p,c.cookie)).json(),info);
+  assert.deepEqual(await fichas.getOne(perfil.id),anterior);
+  assert.equal((await usuarios.getOne(c.id)).name,info.nombre);
   const doc=(await archivos())[0];
   const f=new FormData();
   for(const [k,v] of Object.entries({titulo:"Trabajo",autor:"Firma",area:areas[0],documento:doc,claveEnvio:crypto.randomUUID()})) f.set(k,v);
@@ -85,12 +93,15 @@ test("Panel, perfiles y revocaciones simultáneas con una única auditoría",asy
   const original=await directo.collection("resumenes").getOne(entrega.id);
   const enlace=directo.files.getURL(original,original.documento,{token:await directo.files.getToken()});
   assert.equal((await cambiar(a,c,[eva])).status,200);
-  for(const url of [p,archivo,"/api/resumenes",ruta]) assert.equal((await solicitar(url,c.cookie)).status,403);
+  for(const url of [archivo,"/api/resumenes",ruta]) assert.equal((await solicitar(url,c.cookie)).status,403);
+  assert.equal((await solicitar(p,c.cookie,info,"PUT")).status,200);
   assert.equal((await fetch(enlace)).ok,false);
   await assert.rejects(directo.collection("investigadores").getOne(perfil.id));
   await assert.rejects(directo.collection("resumenes").getOne(entrega.id));
   assert.equal((await cambiar(a,c,[],1)).status,200);
   assert.deepEqual(await ver(c),[]);
+  assert.equal((await solicitar(p,c.cookie)).status,403);
+  assert.equal((await solicitar(p,c.cookie,info,"PUT")).status,403);
   assert.equal((await cambiar(a,c,[inv,eva],2)).status,200);
   assert.deepEqual(await (await solicitar(p,c.cookie)).json(),info);
   assert.deepEqual(await (await solicitar(archivo,c.cookie)).arrayBuffer(),await doc.arrayBuffer());
@@ -359,7 +370,7 @@ test("El panel crea e invita, y el destinatario elige su contraseña una sola ve
   assert.equal((await solicitar("/api/admin/usuarios/"+cuenta.id+"/invitacion",a.cookie,{})).status,409);
 });
 
-test("Perfil opcional, administración móvil y ocho combinaciones de roles",async t=>{
+test("Nombre completo, administración móvil y ocho combinaciones de roles",async t=>{
   const {url,admin,alta,solicitar}=await preparar(t);
   const a=await alta("Organización"), b=await alta("Investigadora de Prueba");
   const usuarios=admin.collection("users");
@@ -382,9 +393,15 @@ test("Perfil opcional, administración móvil y ocho combinaciones de roles",asy
   for(const width of [390,1366]){
     await page.setViewportSize({width,height:900});
     await boton("Mi perfil").click();
-    await page.getByLabel("Institución").fill(width===390?"UNCa":"");
+    const nombre=page.getByLabel("Nombre completo",{exact:true});
+    assert.equal(await nombre.inputValue(),width===390?"Organización":"Ana Pérez");
+    assert.equal(await page.locator("form.panel input").count(),1);
+    const nuevo=width===390?"Ana Pérez":"Ana Pérez Díaz";
+    await nombre.fill(nuevo);
     await boton("Guardar perfil").click();
     await page.getByText("Perfil guardado.").waitFor();
+    assert.equal(await page.locator(".usuario strong").textContent(),nuevo);
+    assert.equal((await usuarios.getOne(a.id)).name,nuevo);
     await boton("Administración").click();
     await page.getByLabel("Nombre o correo").fill("Investigadora de Prueba");
     await boton("Buscar").click();
@@ -424,10 +441,20 @@ test("Perfil opcional, administración móvil y ocho combinaciones de roles",asy
     for (const [bit,name] of ["Resúmenes","Evaluación","Administración"].entries()){
       assert.equal(await otra.getByRole("button",{name,exact:true}).count(),Number(!!(i&(1<<bit))));
     }
+    const perfil=otra.getByRole("button",{name:"Mi perfil",exact:true});
+    assert.equal(await perfil.count(),Number(i>0));
     if(!i) await otra.getByText(/no tiene permisos/).waitFor();
     if(i===2) {
       await otra.getByText(/todavía no está habilitada/).waitFor();
       assert.equal((await solicitar("/api/resumenes",b.cookie)).status,403);
+    }
+    if ([1,2,4].includes(i)) {
+      await perfil.click();
+      const nuevo="Nombre de "+roles[0];
+      await otra.getByLabel("Nombre completo",{exact:true}).fill(nuevo);
+      await otra.getByRole("button",{name:"Guardar perfil"}).click();
+      await otra.getByText("Perfil guardado.").waitFor();
+      assert.equal((await usuarios.getOne(b.id)).name,nuevo);
     }
     assert.equal((await solicitar("/api/admin/usuarios",b.cookie)).status,i&4?200:403);
   }

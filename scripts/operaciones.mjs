@@ -22,7 +22,7 @@ export async function inventario(pb, version, clave) {
     c.fields.some(f=>f.type==="relation" && f.collectionId===perfil.id)).length;
   if (usuarios.type!=="auth" || !usuarios.fields.some(f=>f.name==="name"&&f.type==="text")) problemas.push("users.name");
   if (anterior && usuarios.fields.some(f=>["roles","versionRoles"].includes(f.name))) problemas.push("users.roles");
-  if (!["0.36.5","0.40.6"].includes(version)) problemas.push("version");
+  if (!["0.36.5","0.40.6","0.43.3"].includes(version)) problemas.push("version");
   if (referencias) problemas.push("referencias");
   if (anterior && Object.values(totales).some(n=>n!==0)) problemas.push("conciliacion");
   const lotes = batch.enabled && batch.maxRequests>=3 && batch.timeout>0;

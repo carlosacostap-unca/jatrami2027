@@ -5,7 +5,7 @@ Hoy el portal identifica a cada persona por su cuenta de investigador. Antes de 
 ## What Changes
 
 - **BREAKING** Centralizar registro, ingreso por contraseña y Google, renovación y cierre de sesión en `users`. Las sesiones anteriores al cambio requerirán volver a ingresar.
-- **BREAKING** Separar el perfil `investigadores` de las credenciales y vincularlo a una sola cuenta. Mantener la titularidad de las entregas. Institución, país y ORCID serán opcionales incluso al presentar un resumen.
+- **BREAKING** Separar el perfil `investigadores` de las credenciales y vincularlo a una sola cuenta. Mantener la titularidad de las entregas. Solicitar únicamente el nombre completo en «Mi perfil» para los tres roles.
 - Asignar exclusivamente `investigador` en el registro público. Permitir combinar los roles `investigador`, `evaluador` y `administrador` sin crear otras cuentas.
 - Incorporar un panel privado para buscar usuarios, asignar y revocar roles con confirmación y registrar los cambios. Proteger al último administrador y aplicar cada revocación desde la siguiente solicitud.
 - Limitar a los administradores del portal a la gestión de roles en esta etapa. Reservar la asignación de trabajos, la revisión científica y los dictámenes para otro cambio. Ser evaluador por sí solo no habilita la lectura de documentos.

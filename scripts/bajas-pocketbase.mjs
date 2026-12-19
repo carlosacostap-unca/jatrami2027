@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from "node:util";
-import { diferencias, esquema, esquemaAntesDeBajas } from "./esquema-pocketbase.mjs";
+import { diferencias, esquemaAntesDeNombre, esquemaAntesDeBajas } from "./esquema-pocketbase.mjs";
 
 // Variante para instalaciones administradas por API. Usar después de un respaldo.
 export async function migrarBajas(pb, clave) {
@@ -10,7 +10,7 @@ export async function migrarBajas(pb, clave) {
   const trabajos = buscar("resumenes"), historial = buscar("cambios_roles");
   const args = [clave,usuarios.id,perfiles.id];
   const antes = esquemaAntesDeBajas(...args);
-  const [cuenta,,,auditoria,vista] = esquema(...args);
+  const [cuenta,,,auditoria,vista] = esquemaAntesDeNombre(...args);
   if (buscar(vista.name) || antes.some(m=>diferencias(buscar(m.name),m).length) ||
       perfiles.fields.find(f=>f.name==="usuario").cascadeDelete ||
       trabajos.fields.find(f=>f.name==="investigador").cascadeDelete ||

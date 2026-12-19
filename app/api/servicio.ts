@@ -148,6 +148,12 @@ export function normalizarCorreo(valor: string) {
   return email;
 }
 
+export function nombreCompleto(valor: string) {
+  const nombre = valor.trim();
+  if (!nombre || nombre.length > 180) throw new ErrorPortal("Revisá tu nombre completo.");
+  return nombre;
+}
+
 export async function cuenta(req: NextRequest, registro: boolean) {
   const datos = await (await cuerpo(req, 8192)).json().catch(() => null);
   const campos = registro ? ["nombre","email","password","passwordConfirm"] : ["email","password"];
@@ -158,8 +164,7 @@ export async function cuenta(req: NextRequest, registro: boolean) {
   const pb = cliente();
   const cuentas = pb.collection("users");
   if (registro) {
-    const nombre = datos.nombre.trim();
-    if (!nombre || nombre.length > 180) throw new ErrorPortal("Revisá tu nombre completo.");
+    const nombre = nombreCompleto(datos.nombre);
     if (password.length < 8) throw new ErrorPortal("Usá una contraseña de al menos 8 caracteres.");
     if (password !== passwordConfirm) throw new ErrorPortal("Las contraseñas no coinciden.");
     try {

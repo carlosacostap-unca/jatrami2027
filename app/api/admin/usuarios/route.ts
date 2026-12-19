@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { ClientResponseError } from "pocketbase";
-import { altaPublica, autenticado, cuerpo, ErrorPortal, normalizarCorreo, opcionesAlta, respuesta } from "../../servicio";
+import { altaPublica, autenticado, cuerpo, ErrorPortal, nombreCompleto, normalizarCorreo, opcionesAlta, respuesta } from "../../servicio";
 import { prepararCambio, seleccionarRoles } from "./cambios";
 import { solicitarInvitacion } from "./invitacion";
 
@@ -25,9 +25,9 @@ export const POST = autenticado(async (req, pb, actor) => {
   if (typeof datos?.nombre !== "string" || typeof datos.email !== "string" ||
       typeof datos.invitar !== "boolean" || Object.keys(datos).length !== 4)
     throw new ErrorPortal("Revisá los datos del nuevo usuario.");
-  const nombre = datos.nombre.trim();
+  const nombre = nombreCompleto(datos.nombre);
   const email = normalizarCorreo(datos.email);
-  if (!nombre || nombre.length > 180 || email.length > 180) throw new ErrorPortal("Revisá el nombre y el correo.");
+  if (email.length > 180) throw new ErrorPortal("Revisá el correo.");
   const nuevos = seleccionarRoles(datos.roles);
   if (!nuevos.length) throw new ErrorPortal("Seleccioná al menos un rol para la nueva cuenta.");
 

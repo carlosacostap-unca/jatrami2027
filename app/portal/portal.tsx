@@ -137,7 +137,8 @@ export function Portal() {
       <button className="text-link" disabled={ocupado}><LogOut size={18} /> Cerrar sesión</button>
     </form>
     {mensaje && <p role="alert">{mensaje}</p>}
-    <Espacio key={cuenta.id + cuenta.roles.join()} cuenta={cuenta} />
+    <Espacio key={cuenta.id + cuenta.roles.join()} cuenta={cuenta}
+      alGuardar={nombre => identificar(actual => actual?.id === cuenta.id ? { ...actual, nombre } : actual)} />
   </>;
 
   return <form className="panel acceso" key={modo} onSubmit={enviar}>

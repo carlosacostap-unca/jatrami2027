@@ -1,24 +1,16 @@
-import { type RecordModel } from "pocketbase";
-import { cuerpo, ErrorPortal, investigador, opcionesAlta, respuesta } from "../servicio";
+import { autenticado, cuerpo, ErrorPortal, nombreCompleto, opcionesAlta, respuesta, rolesActuales } from "../servicio";
 
-function publico({ institucion, pais, orcid }: RecordModel) {
-  return respuesta({ institucion, pais, orcid });
-}
+export const GET = autenticado(async (_, pb) => {
+  if (!rolesActuales(pb).length) throw new ErrorPortal("Tu cuenta no tiene permisos asignados.", 403);
+  return respuesta({ nombre: pb.authStore.record!.name });
+});
 
-export const GET = investigador(async (_, pb, id) =>
-  publico(await pb.collection("investigadores").getOne(id)));
-
-export const PUT = investigador(async (req, pb, id) => {
+export const PUT = autenticado(async (req, pb, id) => {
+  if (!rolesActuales(pb).length) throw new ErrorPortal("Tu cuenta no tiene permisos asignados.", 403);
   const datos = await (await cuerpo(req, 4096)).json().catch(() => null);
-  const campos = ["institucion", "pais", "orcid"];
-  if (!datos || Object.keys(datos).length !== campos.length || campos.some(k => typeof datos[k] !== "string"))
-    throw new ErrorPortal("Revisá los campos del perfil.");
-  const institucion = datos.institucion.trim();
-  const pais = datos.pais.trim();
-  const orcid = datos.orcid.trim().toUpperCase();
-  if (institucion.length > 200 || pais.length > 100)
-    throw new ErrorPortal("Revisá la longitud de la institución o el país.");
-  if (orcid && !/^\d{4}-\d{4}-\d{4}-\d{3}[0-9X]$/.test(orcid))
-    throw new ErrorPortal("Usá el formato de ORCID 0000-0000-0000-000X.");
-  return publico(await pb.collection("investigadores").update(id, { institucion, pais, orcid }, opcionesAlta()));
+  if (typeof datos?.nombre !== "string" || Object.keys(datos).length !== 1)
+    throw new ErrorPortal("Ingresá únicamente tu nombre completo.");
+  const name = nombreCompleto(datos.nombre);
+  const cuenta = await pb.collection("users").update(id, { name }, opcionesAlta());
+  return respuesta({ nombre: cuenta.name });
 });

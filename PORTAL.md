@@ -1,6 +1,6 @@
 # Portal de investigadores de JATRAMI 2027
 
-El sitio usa Node 24 y el SDK de PocketBase desde Next.js. La versión de referencia para las [migraciones de PocketBase](https://pocketbase.io/docs/js-migrations/) es 0.40.6. Confirmar la versión del VPS antes de aplicarlas. El dominio público informado es `https://pb-jatrami2027.epixum.com`. Su endpoint de salud no acredita el aislamiento de las colecciones.
+El sitio usa Node 24 y el SDK de PocketBase desde Next.js. La versión de referencia para las [migraciones de PocketBase](https://pocketbase.io/docs/js-migrations/) es 0.43.3. Confirmar la versión del VPS antes de aplicarlas. El dominio público informado es `https://pb-jatrami2027.epixum.com`. Su endpoint de salud no acredita el aislamiento de las colecciones.
 
 ## Configuración
 
@@ -19,7 +19,13 @@ Configurar `PB_PORTAL_KEY` desde el almacén de secretos del servidor. Next.js a
 
 ### Cuentas y permisos
 
-`users` es la única colección de autenticación del portal. El correo se incluye en la vista de la cuenta propia y el directorio privado del administrador. Para ello las altas usan `emailVisibility` y las reglas de listado y lectura restringen quién puede consultar las cuentas. Nunca abrir esas reglas al público. `investigadores` vincula un perfil por cuenta. La primera consulta de perfil o trabajos lo prepara automáticamente. Institución, país y ORCID son opcionales.
+`users` es la única colección de autenticación del portal. Las altas usan `emailVisibility` para el directorio privado del administrador. Las reglas de listado y lectura restringen quién puede consultar las cuentas. Nunca abrir esas reglas al público.
+
+En **Mi perfil**, investigadores, evaluadores y administradores pueden consultar y actualizar únicamente su nombre completo (`users.name`, obligatorio, hasta 180 caracteres). La primera consulta de trabajos prepara el perfil de investigador. El portal conserva los datos académicos históricos sin solicitarlos y mantiene las firmas de las entregas.
+
+Tras respaldar una instalación que ya tenga la migración de bajas, aplicar `1797897600_nombre.js` con `PB_PORTAL_KEY` o, en instalaciones gestionadas por API, ejecutar `migrarNombre(pb, clave)` de `scripts/nombre-pocketbase.mjs`. Usar una sola vía. La actualización por API envía solo `users.updateRule` y verifica que las demás opciones visibles se conserven.
+
+El 19/12/2026 se aplicó la regla por API en PocketBase 0.43.3 de JATRAMI, con el respaldo previo `jatrami-antes-nombre-20261219140841.zip`. El inventario posterior coincidió con el esquema esperado y se conservaron los recuentos. No repetir la migración en el VPS.
 
 El registro público con Google o con correo y contraseña asigna únicamente el rol investigador. Iniciar sesión de nuevo conserva los permisos vigentes. Solo los administradores pueden crear cuentas desde **Administración** o asignar y revocar roles en el portal. Los roles son combinables. El evaluador ve el estado de la etapa. Quitar el rol investigador suspende el acceso a sus propios trabajos sin borrarlos. Restituirlo recupera el historial.
 
@@ -47,6 +53,10 @@ Configurar el remitente y SMTP en PocketBase, probar el envío y comprobar que *
 
 ### Registro e ingreso con Google
 
+**Incidencia de PocketBase 0.36.5.** La lectura administrativa del detalle de una colección de autenticación puede vaciar el secreto OAuth de su caché. Se reprodujo con un proveedor local y una clave ficticia. Usar el listado de colecciones y filtrar en memoria para verificar el esquema. El inventario de este proyecto y el MCP usan ese listado. La [versión 0.36.8](https://github.com/pocketbase/pocketbase/releases/tag/v0.36.8) incluye la corrección del [problema 7599](https://github.com/pocketbase/pocketbase/issues/7599).
+
+Si Google devuelve `client_secret is missing` después de esa consulta, revisar los registros y recargar la configuración persistida antes de considerar una rotación. En la prueba local, reiniciar PocketBase restauró el acceso con el mismo secreto. En esta instalación también se puede guardar la vista `impacto_bajas` sin cambios para recargar la caché. Confirmar la recuperación mediante un nuevo acceso con Google y un registro exitoso de `users/auth-with-oauth2`. Una sesión renovada y la presencia del proveedor en el listado no prueban el intercambio del código. Mantener el secreto en PocketBase y probar la actualización del servidor en una copia antes de desplegarla.
+
 En la colección de autenticación `users`, habilitar Google con su Client ID y Client secret y asociar el campo OAuth2 `name` a `name`. Mantener habilitado el ingreso por contraseña. Las credenciales del cliente de Google se guardan solo en PocketBase. En Google Cloud la URI autorizada para JATRAMI es `https://pb-jatrami2027.epixum.com/api/oauth2-redirect`.
 
 Cuando Next.js se conecta a PocketBase por una URL interna, definir además `POCKETBASE_PUBLIC_URL=https://pb-jatrami2027.epixum.com` en Dokploy. Si `POCKETBASE_URL` ya tiene ese valor, alcanza con la configuración actual. El navegador necesita acceso a `/api/realtime` (GET y POST, con eventos SSE sin búfer y CORS para el sitio) y Google vuelve a `/api/oauth2-redirect`. El intercambio del código y el acceso a los registros se realizan desde Next.js.
@@ -61,7 +71,7 @@ Las herramientas habituales son `health`, `whoami`, `verificar_colecciones` y `t
 
 ## Corte de la autenticación
 
-1. Verificar la versión en el panel o con `pocketbase --version` en el VPS. Registrar el número observado en la variable local `PB_VERSION` y ejecutar `node scripts/operaciones.mjs` desde el equipo de administración. El comando sin parámetros solo consulta. Lee las credenciales de `.env.local`, limita el destino a JATRAMI y devuelve totales y diferencias sin registros ni claves. Se ensayaron 0.36.5 y 0.40.6. Otra versión requiere un ensayo previo. La presencia de Google no demuestra que el secreto sea correcto.
+1. Verificar la versión en el panel o con `pocketbase --version` en el VPS. Registrar el número observado en la variable local `PB_VERSION` y ejecutar `node scripts/operaciones.mjs` desde el equipo de administración. El comando sin parámetros solo consulta. Lee las credenciales de `.env.local`, limita el destino a JATRAMI y devuelve totales y diferencias sin registros ni claves. Se ensayaron 0.36.5, 0.40.6 y 0.43.3. Otra versión requiere un ensayo previo. La presencia de Google no demuestra que el secreto sea correcto.
 2. Preparar un despliegue coordinado. Mantener en espera cualquier publicación automática. Bloquear temporalmente las rutas privadas y las escrituras en el proxy, con acceso reservado al equipo que hará las pruebas. `RECEPCION=suspendida` por sí sola solo frena los envíos. Mantener la portada y la circular disponibles. Repetir el inventario con el tráfico detenido.
 3. Guardar las versiones anteriores del portal, las reglas del proxy, las variables y la configuración del proveedor de manera segura. Detener PocketBase. Copiar íntegramente `pb_data` y el almacenamiento externo de documentos si corresponde. Probar el arranque de una copia aislada con la versión previa y comprobar resultados antes del corte.
 4. Para una instancia con el esquema inicial creado por API, preparar una carpeta temporal con `1797552000_roles.js`, `1797638400_areas.js` y `1797724800_altas_admin.js`. Exponer `PB_PORTAL_KEY` al proceso y ejecutar `pocketbase migrate up --dir=<datos> --migrationsDir=<carpeta-incremental> --automigrate=false` desde la instalación correcta. Evitar que el arranque posterior encuentre la migración inicial pendiente. Eliminar la variable temporal del proceso de migración al concluir. Comprobar que los lotes admiten al menos tres solicitudes y un cuerpo de al menos 32 KiB. Limitar el acceso a `/api/batch` al servidor privado.

@@ -36,3 +36,7 @@ Retain qualifying friction even if it is later fixed or worked around; record th
 Before the final response, run one reporting pass. If candidates remain, run `npx --no-install next internal agent-feedback-instructions` once from the directory whose `package.json` declares `next` without piping or truncating its output. Follow its output or error guidance. If a network sandbox blocks it, retry with network access; if it still returns no output, continue normally.
 
 <!-- END:nextjs-agent-feedback -->
+
+## PocketBase y Google OAuth
+
+Mientras el VPS use PocketBase 0.36.5, consultar el esquema de `users` con el listado de colecciones (`pb.collections.getFullList()` y filtrado local). Evitar `pb.collections.getOne("users")` y `GET /api/collections/{nombre_o_id}` para colecciones de autenticación. Incluso una lectura de detalle puede vaciar el secreto OAuth en memoria. Las consultas a registros individuales son distintas. Ver el diagnóstico y la recuperación en `PORTAL.md` y la [corrección de PocketBase 0.36.8](https://github.com/pocketbase/pocketbase/releases/tag/v0.36.8).

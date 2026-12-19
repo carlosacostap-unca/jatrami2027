@@ -17,7 +17,7 @@ El proyecto ya usa sesiones de ocho horas en cookie HttpOnly, comprobación de o
 | Colección | Tipo y relaciones | Invariantes |
 | --- | --- | --- |
 | `users` | Auth existente. Nombre, correo, métodos de ingreso, `roles` de selección múltiple y `versionRoles` | Correo único normalizado. Valores de rol sin duplicados. La versión aumenta en cada cambio efectivo. |
-| `investigadores` | Base. `usuario` obligatorio, relación simple a `users` con índice único | Institución, país y ORCID opcionales. Titular inmutable. Sin credenciales ni copia del correo. |
+| `investigadores` | Base. `usuario` obligatorio, relación simple a `users` con índice único | Conservar los datos académicos históricos sin solicitarlos. Titular inmutable. Sin credenciales ni copia del correo. |
 | `resumenes` | Base. `investigador` apunta al perfil | Conservar el índice único por perfil y `claveEnvio`, huella, autores, archivo protegido y comprobante. |
 | `cambios_roles` | Base. Cuenta afectada, actor, origen, fecha, roles anteriores y posteriores y versión | Una entrada por cambio efectivo. Acceso técnico restringido, sin tokens, contraseñas ni correos. |
 
@@ -37,7 +37,8 @@ Crear o recuperar el perfil al requerir funciones de investigador. Si hay dos al
 
 | Operación | Condición adicional a la sesión vigente |
 | --- | --- |
-| Editar el perfil propio, consultar y descargar | Rol investigador y perfil cuyo `usuario` coincide con la cuenta. |
+| Consultar y editar Mi perfil | Cualquier rol vigente. Solo se admite el nombre completo de la cuenta autenticada en `users.name`. |
+| Consultar y descargar trabajos | Rol investigador y perfil cuyo `usuario` coincide con la cuenta. |
 | Presentar | Los controles anteriores y la convocatoria habilitada. Recuperar primero los reintentos ya confirmados del mismo titular. |
 | Ver el estado de evaluación | Rol evaluador. Mostrar el aviso de etapa pendiente sin datos de trabajos. |
 | Buscar cuentas y modificar roles | Rol administrador comprobado en el momento de la operación. |

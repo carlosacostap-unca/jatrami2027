@@ -15,7 +15,7 @@
 ## 3. Perfil académico y trabajos
 
 - [x] 3.1 Crear o recuperar el perfil por su relación única con `users`. Probar solicitudes simultáneas, recuperación tras fallo y restitución del rol sin duplicar perfiles.
-- [x] 3.2 Incorporar consulta y edición del perfil propio en el portal. Verificar que institución, país y ORCID pueden quedar vacíos y que editar el perfil no cambia titularidad, roles ni firmas.
+- [x] 3.2 Incorporar consulta y edición del nombre completo en el perfil propio para los tres roles. Verificar que se conservan titularidad, roles, datos históricos y firmas.
 - [x] 3.3 Adaptar las reglas de PocketBase y las rutas de `/api/resumenes` al identificador del perfil. Probar con identificadores de usuario y perfil distintos el envío, reintento, historial y descarga protegida.
 - [x] 3.4 Verificar en Next.js y directamente en PocketBase la denegación de perfiles y archivos ajenos, la revocación durante la sesión y la recuperación del historial al restituir el rol.
 
